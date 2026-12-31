@@ -6,7 +6,10 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AppButton, AppCard, EmptyState, ScreenHeader } from '../../components/ui';
 import { useAppData } from '../../context/AppContext';
 import { relativeTime } from '../../lib/format';
-import { scheduleLocalReminder } from '../../services/notificationService';
+import {
+  getNotificationPermissionStatus,
+  scheduleLocalReminder,
+} from '../../services/notificationService';
 import { colors, radius, spacing } from '../../theme/theme';
 import { AppNotification, RootStackParamList } from '../../types/models';
 
@@ -24,6 +27,11 @@ export const NotificationsScreen: React.FC<Props> = ({ navigation }) => {
   const { notifications, unreadCount, markNotifRead, markAllNotifsRead, pushNotification } =
     useAppData();
   const [scheduling, setScheduling] = useState(false);
+  const [permStatus, setPermStatus] = useState<string>('checking');
+
+  React.useEffect(() => {
+    getNotificationPermissionStatus().then(setPermStatus);
+  }, []);
 
   const handleQuickReminder = async (label: string, body: string, seconds: number) => {
     setScheduling(true);
@@ -64,7 +72,11 @@ export const NotificationsScreen: React.FC<Props> = ({ navigation }) => {
         <AppCard style={styles.reminderCard}>
           <Text style={styles.remTitle}>Schedule a Quick Reminder</Text>
           <Text style={styles.remSub}>
-            Test local Android reminders for follow-ups, daily safety tips, or weekly quizzes.
+            Permission status:{' '}
+            <Text style={{ fontWeight: '700', color: colors.navy }}>
+              {permStatus.toUpperCase()}
+            </Text>
+            {' • '}Test local reminders for unfinished lessons, quizzes, or follow-ups.
           </Text>
           <View style={styles.remActions}>
             <AppButton
