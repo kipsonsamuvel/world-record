@@ -15,7 +15,7 @@ import * as Clipboard from 'expo-clipboard';
 import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { AppButton, AppCard, Badge, EmptyState, ScreenHeader } from '../../components/ui';
+import { AppButton, AppCard, Badge, EmptyState, InfoCallout, ScreenHeader } from '../../components/ui';
 import { GuestRestrictedView } from '../../components/GuestRestrictedView';
 import { useAppData } from '../../context/AppContext';
 import { useAuth } from '../../context/AuthContext';
@@ -286,15 +286,24 @@ export const EvidenceDetailScreen: React.FC<Props> = ({ route, navigation }) => 
           </View>
         </AppCard>
 
+        {/* User-Provided vs Verified Notice */}
+        <InfoCallout
+          tone="warning"
+          icon="information-circle-outline"
+          title="User-Provided Record Notice"
+          body="Incident details, amounts, and suspect identifiers below are user-provided entries. SHA-256 hashes and timestamps are system-generated integrity markers. Saving a record does NOT automatically verify truth or establish legal admissibility."
+          style={{ marginBottom: spacing.md }}
+        />
+
         {/* Integrity Hash */}
         <AppCard style={styles.hashCard}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Ionicons name="finger-print" size={18} color={colors.royal600} />
-              <Text style={styles.hashHeading}>SHA-256 Record Fingerprint</Text>
+              <Ionicons name="finger-print" size={18} color={colors.royal} />
+              <Text style={styles.hashHeading}>System-Generated SHA-256 Fingerprint</Text>
             </View>
             <TouchableOpacity onPress={() => copyHash(record.integrityHash, 'SHA-256 hash')}>
-              <Ionicons name="copy-outline" size={18} color={colors.royal600} />
+              <Ionicons name="copy-outline" size={18} color={colors.royal} />
             </TouchableOpacity>
           </View>
           <Text style={styles.hashValue}>{record.integrityHash}</Text>
@@ -302,7 +311,10 @@ export const EvidenceDetailScreen: React.FC<Props> = ({ route, navigation }) => 
 
         {/* Facts & Identifiers */}
         <AppCard style={styles.section}>
-          <Text style={styles.secTitle}>Incident Statement & Identifiers</Text>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+            <Text style={[styles.secTitle, { marginBottom: 0 }]}>Incident Statement</Text>
+            <Badge label="User-Provided" tone="amber" />
+          </View>
           <Text style={styles.desc}>{record.description}</Text>
 
           <View style={styles.kvGrid}>
