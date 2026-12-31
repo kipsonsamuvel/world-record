@@ -349,6 +349,8 @@ export async function updateProfile(
       | 'phone'
       | 'city'
       | 'country'
+      | 'avatarUri'
+      | 'language'
       | 'xpPoints'
       | 'streakDays'
       | 'dailyTipEnabled'
@@ -401,6 +403,33 @@ export async function signOut(): Promise<void> {
     } catch {
       // Ensure local session still clears even if offline
     }
+  }
+  await setLocalSessionUserId(null);
+}
+
+export async function deleteAccountData(userId: string): Promise<void> {
+  if (userId === GUEST_USER_ID) {
+    await setLocalSessionUserId(null);
+    return;
+  }
+  if (supabase) {
+    await supabase.from('evidence_records').delete().eq('user_id', userId);
+    await supabase.from('learning_progress').delete().eq('user_id', userId);
+    await supabase.from('bookmarks').delete().eq('user_id', userId);
+    await supabase.from('preservation_progress').delete().eq('user_id', userId);
+    await supabase.from('quiz_attempts').delete().eq('user_id', userId);
+    await supabase.from('activity_attempts').delete().eq('user_id', userId);
+    await supabase.from('notifications').delete().eq('user_id', userId);
+    await supabase.from('profiles').delete().eq('id', userId);
+    await supabase.auth.signOut().catch(() => {});
+  } else {
+    const users = await loadLocalUsers();
+    await saveLocalUsers(users.filter((u) => u.profile.id !== userId));
+    await AsyncStorage.multiRemove([
+      `@evidora_evidence_v1_${userId}`,
+      `@evidora_learning_v1_${userId}`,
+      `@evidora_notifs_v1_${userId}`,
+    ]);
   }
   await setLocalSessionUserId(null);
 }
