@@ -292,7 +292,7 @@ export type RootStackParamList = {
   Notifications: undefined;
   ModuleDetail: { moduleId: string };
   FraudTypes: undefined;
-  LegalRights: undefined;
+  LegalRights: { rightId?: string } | undefined;
   Preservation: undefined;
   Activities: undefined;
   ActivityPlayer: { activityId: string };

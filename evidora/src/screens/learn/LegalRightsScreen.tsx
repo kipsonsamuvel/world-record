@@ -24,10 +24,14 @@ import { RootStackParamList } from '../../types/models';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'LegalRights'>;
 
-export const LegalRightsScreen: React.FC<Props> = ({ navigation }) => {
+export const LegalRightsScreen: React.FC<Props> = ({ route, navigation }) => {
   const { completedRights, bookmarks, toggleRightComplete, toggleBookmarkItem } = useAppData();
   const [selectedCategory, setSelectedCategory] = useState('All');
-  const [expandedId, setExpandedId] = useState<string>(LEGAL_RIGHTS[0].id);
+  const [expandedId, setExpandedId] = useState<string>(
+    route.params?.rightId && LEGAL_RIGHTS.some((right) => right.id === route.params?.rightId)
+      ? route.params.rightId
+      : LEGAL_RIGHTS[0].id
+  );
 
   const categories = useMemo(
     () => ['All', ...Array.from(new Set(LEGAL_RIGHTS.map((r) => r.category)))],

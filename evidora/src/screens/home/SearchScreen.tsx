@@ -24,6 +24,7 @@ interface SearchResult {
   type: Exclude<FilterKey, 'All'>;
   title: string;
   subtitle: string;
+  searchText: string;
   icon: keyof typeof Ionicons.glyphMap;
   onPress: () => void;
 }
@@ -37,6 +38,8 @@ const FILTERS: FilterKey[] = [
   'FAQs',
   'Evidence',
 ];
+
+const normalize = (value: string) => value.normalize('NFKD').toLocaleLowerCase().trim();
 
 export const SearchScreen: React.FC<Props> = ({ navigation }) => {
   const { evidenceList } = useAppData();
@@ -53,6 +56,9 @@ export const SearchScreen: React.FC<Props> = ({ navigation }) => {
         type: 'Evidence',
         title: ev.title,
         subtitle: `${ev.caseRef} • ${ev.category} • ${ev.suspectPhone || ev.suspectUpiOrAccount || ev.status}`,
+        searchText: [ev.title, ev.caseRef, ev.category, ev.evidenceType, ev.description, ev.platform,
+          ev.suspectName, ev.suspectPhone, ev.suspectEmail, ev.suspectUpiOrAccount, ev.suspectUrl,
+          ev.transactionRef, ev.status, ...ev.tags].filter(Boolean).join(' '),
         icon: 'document-lock-outline',
         onPress: () => navigation.navigate('EvidenceDetail', { evidenceId: ev.id }),
       });
@@ -63,6 +69,10 @@ export const SearchScreen: React.FC<Props> = ({ navigation }) => {
         type: 'Fraud Types',
         title: m.title,
         subtitle: `${m.category} • ${m.subtitle} • ${m.summary.slice(0, 60)}`,
+        searchText: [m.category, m.title, m.subtitle, m.summary, ...m.commonMethods, ...m.keyPoints,
+          ...m.redFlags, m.realExample.title, m.realExample.scenario, m.realExample.outcome,
+          m.realExample.lesson, ...(m.moreExamples ?? []).flatMap((example) => [example.title, example.scenario, example.lesson]),
+          ...m.preventionTips, ...m.recommendedActions, m.legalTip].join(' '),
         icon: 'alert-circle-outline',
         onPress: () => navigation.navigate('ModuleDetail', { moduleId: m.id }),
       });
@@ -73,8 +83,10 @@ export const SearchScreen: React.FC<Props> = ({ navigation }) => {
         type: 'Rights',
         title: r.title,
         subtitle: `${r.category} • ${r.legalBasis}`,
+        searchText: [r.category, r.title, r.legalBasis, r.summary, ...r.yourRights, ...r.actionSteps,
+          r.importantNotice, ...r.sources.map((source) => source.label)].join(' '),
         icon: 'shield-checkmark-outline',
-        onPress: () => navigation.navigate('LegalRights'),
+        onPress: () => navigation.navigate('LegalRights', { rightId: r.id }),
       });
     }
     for (const p of PRESERVATION_STEPS) {
@@ -83,6 +95,7 @@ export const SearchScreen: React.FC<Props> = ({ navigation }) => {
         type: 'Guides',
         title: p.title,
         subtitle: `Preservation • ${p.group}`,
+        searchText: [p.title, p.group, p.description, p.doTip, p.dontTip, p.priority].join(' '),
         icon: 'checkbox-outline',
         onPress: () => navigation.navigate('Preservation'),
       });
@@ -93,6 +106,7 @@ export const SearchScreen: React.FC<Props> = ({ navigation }) => {
         type: 'Guides',
         title: `Report Step ${s.stepNumber}: ${s.title}`,
         subtitle: `${s.timeframe} • ${s.contactValue ?? 'Reporting Guide'}`,
+        searchText: [s.title, s.timeframe, s.contactValue, s.description].filter(Boolean).join(' '),
         icon: 'megaphone-outline',
         onPress: () => navigation.navigate('ReportingGuide'),
       });
@@ -103,6 +117,9 @@ export const SearchScreen: React.FC<Props> = ({ navigation }) => {
         type: 'Learning',
         title: a.title,
         subtitle: `Activity • ${a.difficulty} • ${a.channel}`,
+        searchText: [a.title, a.category, a.difficulty, a.channel, a.scenarioPrompt,
+          ...(a.clues ?? []).flatMap((clue) => [clue.label, clue.snippet, clue.explanation]),
+          ...(a.triageSteps ?? []).flatMap((step) => [step.label, step.reason])].join(' '),
         icon: 'game-controller-outline',
         onPress: () => navigation.navigate('ActivityPlayer', { activityId: a.id }),
       });
@@ -113,6 +130,8 @@ export const SearchScreen: React.FC<Props> = ({ navigation }) => {
         type: 'Learning',
         title: q.title,
         subtitle: `Quiz • ${q.category} • ${q.questions.length} MCQs`,
+        searchText: [q.title, q.category, ...q.questions.flatMap((question) => [question.question,
+          question.explanation, question.legalRef, ...question.options])].join(' '),
         icon: 'trophy-outline',
         onPress: () => navigation.navigate('QuizPlay', { quizId: q.id }),
       });
@@ -123,6 +142,7 @@ export const SearchScreen: React.FC<Props> = ({ navigation }) => {
         type: 'FAQs',
         title: faq.question,
         subtitle: `${faq.category} • ${faq.answer.slice(0, 75)}`,
+        searchText: [faq.category, faq.question, faq.answer].join(' '),
         icon: 'help-circle-outline',
         onPress: () => {
           if (faq.targetRoute === 'InfoDocument') {
@@ -137,15 +157,12 @@ export const SearchScreen: React.FC<Props> = ({ navigation }) => {
   }, [evidenceList, navigation]);
 
   const results = useMemo(() => {
-    const q = debouncedQuery.trim().toLowerCase();
+    const queryTerms = normalize(debouncedQuery).split(/\s+/).filter(Boolean);
     return allItems.filter((item) => {
       if (filter !== 'All' && item.type !== filter) return false;
-      if (!q) return true;
-      return (
-        item.title.toLowerCase().includes(q) ||
-        item.subtitle.toLowerCase().includes(q) ||
-        item.type.toLowerCase().includes(q)
-      );
+      if (queryTerms.length === 0) return true;
+      const searchableText = normalize(`${item.searchText} ${item.type}`);
+      return queryTerms.every((term) => searchableText.includes(term));
     });
   }, [allItems, filter, debouncedQuery]);
 
@@ -153,6 +170,12 @@ export const SearchScreen: React.FC<Props> = ({ navigation }) => {
     setQuery(term);
     addSearch(term);
   };
+
+  const matchingSuggestions = useMemo(() => {
+    const q = normalize(query);
+    if (q.length < 2) return [];
+    return SEARCH_SUGGESTIONS.filter((term) => normalize(term).includes(q) && normalize(term) !== q).slice(0, 5);
+  }, [query]);
 
   const handleOpenResult = (item: SearchResult) => {
     if (query.trim().length >= 2) addSearch(query.trim());
@@ -206,6 +229,24 @@ export const SearchScreen: React.FC<Props> = ({ navigation }) => {
         </ScrollView>
       </View>
 
+      {matchingSuggestions.length > 0 ? (
+        <View style={styles.inlineSuggestions} accessibilityLabel="Search suggestions">
+          <Text style={styles.suggestionLabel}>Suggestions</Text>
+          {matchingSuggestions.map((term) => (
+            <TouchableOpacity
+              key={term}
+              accessibilityRole="button"
+              accessibilityLabel={`Search for ${term}`}
+              onPress={() => handleSelectSuggestion(term)}
+              style={styles.inlineSuggestion}
+            >
+              <Ionicons name="search-outline" size={14} color={colors.slate500} />
+              <Text style={styles.inlineSuggestionText}>{term}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      ) : null}
+
       <ScrollView
         contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.xxxl }}
         keyboardShouldPersistTaps="handled"
@@ -258,22 +299,22 @@ export const SearchScreen: React.FC<Props> = ({ navigation }) => {
           </View>
         ) : null}
 
-        <Text style={styles.countText}>
+        {query.trim().length > 0 || filter !== 'All' ? <Text style={styles.countText}>
           {results.length} result{results.length === 1 ? '' : 's'}
-        </Text>
+        </Text> : null}
 
-        {results.length === 0 ? (
+        {(query.trim().length > 0 || filter !== 'All') && results.length === 0 ? (
           <EmptyState
             icon="search-outline"
-            title="No matches found"
-            subtitle="Try searching broader words like 'UPI', 'FIR', 'hash', 'FAQ', or clear filters."
+            title={query.trim().length > 0 ? 'No matches found' : `No ${filter} results yet`}
+            subtitle="Try a broader search or clear the active filters."
             actionLabel="Clear Search"
             onAction={() => {
               setQuery('');
               setFilter('All');
             }}
           />
-        ) : (
+        ) : query.trim().length > 0 || filter !== 'All' ? (
           results.slice(0, 45).map((item) => (
             <AppCard
               key={item.id}
@@ -299,7 +340,7 @@ export const SearchScreen: React.FC<Props> = ({ navigation }) => {
               </View>
             </AppCard>
           ))
-        )}
+        ) : null}
       </ScrollView>
     </SafeAreaView>
   );
@@ -320,6 +361,10 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   searchInput: { flex: 1, fontSize: 14, color: colors.navy },
+  inlineSuggestions: { paddingHorizontal: spacing.lg, paddingTop: spacing.xs },
+  suggestionLabel: { fontSize: 11, color: colors.slate500, fontWeight: '700', marginBottom: 4 },
+  inlineSuggestion: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 7 },
+  inlineSuggestionText: { fontSize: 13, color: colors.slate700 },
   discoveryWrap: { marginBottom: spacing.md },
   discBlock: { marginBottom: spacing.md },
   discHeader: {
