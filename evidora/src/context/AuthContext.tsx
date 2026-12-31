@@ -28,6 +28,8 @@ interface AuthContextValue {
         | 'phone'
         | 'city'
         | 'country'
+        | 'avatarUri'
+        | 'language'
         | 'xpPoints'
         | 'streakDays'
         | 'dailyTipEnabled'
@@ -36,6 +38,7 @@ interface AuthContextValue {
       >
     >
   ) => Promise<void>;
+  deleteAccount: () => Promise<void>;
   signOut: () => Promise<void>;
   refreshUser: () => Promise<void>;
 }
@@ -144,6 +147,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(null);
   }, []);
 
+  const deleteAccount = useCallback(async () => {
+    if (!user) return;
+    setAuthInitialRoute('Login');
+    await authService.deleteAccountData(user.id);
+    setUser(null);
+  }, [user]);
+
   return (
     <AuthContext.Provider
       value={{
@@ -159,6 +169,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         exitGuestToAuth,
         resetPassword,
         updateUserProfile,
+        deleteAccount,
         signOut,
         refreshUser,
       }}
