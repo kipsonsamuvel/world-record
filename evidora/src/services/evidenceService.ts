@@ -4,6 +4,7 @@ import { Platform } from 'react-native';
 import { supabase, SUPABASE_CONFIG_INFO } from '../lib/supabase';
 import { computeEvidenceHash, sha256Text } from '../lib/crypto';
 import { generateCaseRef, generateId } from '../lib/format';
+import { validateEvidenceFile } from '../utils/fileValidation';
 import {
   AttachmentSource,
   CreateEvidenceInput,
@@ -473,6 +474,15 @@ export async function addAttachment(
     caption?: string;
   }
 ): Promise<EvidenceAttachment> {
+  const check = validateEvidenceFile({
+    fileName: fileInput.fileName,
+    mimeType: fileInput.mimeType,
+    sizeBytes: fileInput.sizeBytes,
+  });
+  if (!check.valid) {
+    throw new Error(check.error ?? 'Invalid evidence file.');
+  }
+
   const safeName = fileInput.fileName.replace(/[^a-zA-Z0-9._-]/g, '_');
   const uniqueName = `${Date.now()}_${safeName}`;
   const now = new Date().toISOString();
