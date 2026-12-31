@@ -19,7 +19,7 @@ const HIGHLIGHTS = [
 ];
 
 export const WelcomeScreen: React.FC<Props> = ({ navigation }) => {
-  const { signInDemo, backendMode } = useAuth();
+  const { signInDemo, enterGuestMode, backendMode } = useAuth();
   const [demoLoading, setDemoLoading] = React.useState(false);
 
   const handleDemo = async () => {
@@ -89,6 +89,14 @@ export const WelcomeScreen: React.FC<Props> = ({ navigation }) => {
               variant="outline"
               style={styles.whiteOutline}
             />
+            <AppButton
+              title="Continue as Guest (Learning)"
+              onPress={enterGuestMode}
+              variant="ghost"
+              size="sm"
+              style={{ marginTop: 4 }}
+              icon="school-outline"
+            />
             {backendMode === 'local' ? (
               <AppButton
                 title="Try Instant Demo Workspace"
@@ -96,7 +104,6 @@ export const WelcomeScreen: React.FC<Props> = ({ navigation }) => {
                 loading={demoLoading}
                 variant="ghost"
                 size="sm"
-                style={{ marginTop: 4 }}
                 icon="sparkles-outline"
               />
             ) : null}

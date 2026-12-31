@@ -27,6 +27,7 @@ export interface UserProfile {
   dailyTipEnabled: boolean;
   quizReminderEnabled: boolean;
   evidenceReminderEnabled: boolean;
+  isGuest?: boolean;
   createdAt: string;
 }
 

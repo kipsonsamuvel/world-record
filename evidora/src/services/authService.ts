@@ -8,14 +8,68 @@ import { BackendMode, UserProfile } from '../types/models';
 
 const LOCAL_USERS_KEY = '@evidora_local_users_v1';
 const LOCAL_SESSION_KEY = '@evidora_local_session_v1';
+export const GUEST_USER_ID = 'usr-guest-evidora';
 
 interface LocalUserRecord {
   profile: UserProfile;
   passwordHash: string;
 }
 
+export interface SignUpResult {
+  profile: UserProfile | null;
+  needsEmailConfirmation: boolean;
+  message?: string;
+}
+
 export const getBackendMode = (): BackendMode =>
   isSupabaseConfigured && supabase ? 'supabase' : 'local';
+
+/**
+ * Converts raw Supabase / network auth errors into clear, user-friendly guidance.
+ */
+export function formatAuthError(rawMessage: string): string {
+  const msg = rawMessage.toLowerCase();
+  if (msg.includes('invalid login credentials')) {
+    return 'Incorrect email or password. Please check your details and try again.';
+  }
+  if (msg.includes('email not confirmed')) {
+    return 'Your email address is not confirmed yet. Please open the confirmation link sent to your inbox.';
+  }
+  if (msg.includes('user already registered') || msg.includes('already exists')) {
+    return 'An account with this email already exists. Try signing in or resetting your password.';
+  }
+  if (msg.includes('password should be at least')) {
+    return 'Password is too weak. Use at least 8 characters with an uppercase letter and a number.';
+  }
+  if (msg.includes('rate limit') || msg.includes('too many requests') || msg.includes('security purposes')) {
+    return 'Too many attempts. Please wait a moment and try again.';
+  }
+  if (msg.includes('network') || msg.includes('failed to fetch') || msg.includes('fetch failed')) {
+    return 'Unable to reach the authentication server. Check your internet connection and try again.';
+  }
+  if (msg.includes('invalid email') || msg.includes('unable to validate email')) {
+    return 'Please enter a valid email address.';
+  }
+  return rawMessage || 'Authentication failed. Please try again.';
+}
+
+export function buildGuestProfile(): UserProfile {
+  return {
+    id: GUEST_USER_ID,
+    email: 'guest@evidora.app',
+    fullName: 'Guest Learner',
+    phone: '',
+    city: '',
+    country: 'India',
+    xpPoints: 0,
+    streakDays: 1,
+    dailyTipEnabled: true,
+    quizReminderEnabled: true,
+    evidenceReminderEnabled: false,
+    isGuest: true,
+    createdAt: new Date().toISOString(),
+  };
+}
 
 async function loadLocalUsers(): Promise<LocalUserRecord[]> {
   try {
@@ -68,42 +122,62 @@ function mapSupabaseProfile(row: Record<string, unknown>, fallbackEmail = ''): U
     dailyTipEnabled: Boolean(row.daily_tip_enabled ?? true),
     quizReminderEnabled: Boolean(row.quiz_reminder_enabled ?? true),
     evidenceReminderEnabled: Boolean(row.evidence_reminder_enabled ?? true),
+    isGuest: false,
     createdAt: String(row.created_at ?? new Date().toISOString()),
   };
 }
 
 export async function restoreSession(): Promise<UserProfile | null> {
   if (supabase) {
-    const { data, error } = await supabase.auth.getSession();
-    if (error || !data.session?.user) return null;
-    const user = data.session.user;
-    const { data: profileRow } = await supabase
-      .from('profiles')
-      .select('*')
-      .eq('id', user.id)
-      .maybeSingle();
+    try {
+      const { data, error } = await supabase.auth.getSession();
+      if (!error && data.session?.user) {
+        const user = data.session.user;
+        const { data: profileRow } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('id', user.id)
+          .maybeSingle();
 
-    if (profileRow) return mapSupabaseProfile(profileRow, user.email ?? '');
-    return {
-      id: user.id,
-      email: user.email ?? '',
-      fullName: String(user.user_metadata?.full_name ?? user.email?.split('@')[0] ?? 'User'),
-      phone: '',
-      city: '',
-      country: 'India',
-      xpPoints: 0,
-      streakDays: 1,
-      dailyTipEnabled: true,
-      quizReminderEnabled: true,
-      evidenceReminderEnabled: true,
-      createdAt: user.created_at,
-    };
+        if (profileRow) return mapSupabaseProfile(profileRow, user.email ?? '');
+        return {
+          id: user.id,
+          email: user.email ?? '',
+          fullName: String(user.user_metadata?.full_name ?? user.email?.split('@')[0] ?? 'User'),
+          phone: String(user.user_metadata?.phone ?? ''),
+          city: '',
+          country: 'India',
+          xpPoints: 0,
+          streakDays: 1,
+          dailyTipEnabled: true,
+          quizReminderEnabled: true,
+          evidenceReminderEnabled: true,
+          isGuest: false,
+          createdAt: user.created_at,
+        };
+      }
+    } catch {
+      // Fall through to check guest mode flag if Supabase session restore fails offline
+    }
+
+    const storedLocalId = await getLocalSessionUserId();
+    if (storedLocalId === GUEST_USER_ID) {
+      return buildGuestProfile();
+    }
+    return null;
   }
 
   const userId = await getLocalSessionUserId();
   if (!userId) return null;
+  if (userId === GUEST_USER_ID) return buildGuestProfile();
   const users = await loadLocalUsers();
   return users.find((u) => u.profile.id === userId)?.profile ?? null;
+}
+
+export async function enterGuestMode(): Promise<UserProfile> {
+  const guest = buildGuestProfile();
+  await setLocalSessionUserId(GUEST_USER_ID);
+  return guest;
 }
 
 export async function signUp(params: {
@@ -111,7 +185,7 @@ export async function signUp(params: {
   email: string;
   phone: string;
   password: string;
-}): Promise<UserProfile> {
+}): Promise<SignUpResult> {
   const email = params.email.trim().toLowerCase();
 
   if (supabase) {
@@ -122,8 +196,23 @@ export async function signUp(params: {
         data: { full_name: params.fullName.trim(), phone: params.phone.trim() },
       },
     });
-    if (error) throw new Error(error.message);
-    if (!data.user) throw new Error('Account creation failed. Please try again.');
+    if (error) throw new Error(formatAuthError(error.message));
+    if (!data.user) {
+      throw new Error('Account creation failed. Please try again.');
+    }
+
+    // Clear any leftover guest session token
+    await setLocalSessionUserId(null);
+
+    // Supabase returns session=null when email confirmation is enabled
+    if (!data.session) {
+      return {
+        profile: null,
+        needsEmailConfirmation: true,
+        message:
+          'Account created! Please check your email inbox and click the verification link before signing in.',
+      };
+    }
 
     const profile: UserProfile = {
       id: data.user.id,
@@ -137,6 +226,7 @@ export async function signUp(params: {
       dailyTipEnabled: true,
       quizReminderEnabled: true,
       evidenceReminderEnabled: true,
+      isGuest: false,
       createdAt: new Date().toISOString(),
     };
 
@@ -146,12 +236,13 @@ export async function signUp(params: {
       full_name: profile.fullName,
       phone: profile.phone,
     });
-    return profile;
+
+    return { profile, needsEmailConfirmation: false };
   }
 
   const users = await loadLocalUsers();
   if (users.some((u) => u.profile.email === email)) {
-    throw new Error('An account with this email already exists.');
+    throw new Error('An account with this email already exists. Try signing in instead.');
   }
 
   const passwordHash = await sha256Text(`evidora-salt::${email}::${params.password}`);
@@ -167,13 +258,14 @@ export async function signUp(params: {
     dailyTipEnabled: true,
     quizReminderEnabled: true,
     evidenceReminderEnabled: true,
+    isGuest: false,
     createdAt: new Date().toISOString(),
   };
 
   users.push({ profile, passwordHash });
   await saveLocalUsers(users);
   await setLocalSessionUserId(profile.id);
-  return profile;
+  return { profile, needsEmailConfirmation: false };
 }
 
 export async function signIn(emailInput: string, password: string): Promise<UserProfile> {
@@ -181,25 +273,26 @@ export async function signIn(emailInput: string, password: string): Promise<User
 
   if (supabase) {
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) throw new Error(error.message);
-    if (!data.user) throw new Error('Unable to sign in. Check your credentials.');
+    if (error) throw new Error(formatAuthError(error.message));
+    if (!data.user) throw new Error('Unable to sign in. Please check your credentials.');
+    await setLocalSessionUserId(null);
     const restored = await restoreSession();
-    if (!restored) throw new Error('Could not load user profile.');
+    if (!restored) throw new Error('Could not load user profile. Please try again.');
     return restored;
   }
 
   const users = await loadLocalUsers();
   const match = users.find((u) => u.profile.email === email);
   if (!match) {
-    throw new Error('No account found for this email. Please register first.');
+    throw new Error('No account found for this email address. Please create an account first.');
   }
   const passwordHash = await sha256Text(`evidora-salt::${email}::${password}`);
   if (match.passwordHash !== passwordHash) {
-    throw new Error('Incorrect password. Please try again.');
+    throw new Error('Incorrect password. Please double-check and try again.');
   }
 
   await setLocalSessionUserId(match.profile.id);
-  return match.profile;
+  return { ...match.profile, isGuest: false };
 }
 
 export async function signInDemoLocal(): Promise<UserProfile> {
@@ -208,7 +301,7 @@ export async function signInDemoLocal(): Promise<UserProfile> {
   const existing = users.find((u) => u.profile.email === demoEmail);
   if (existing) {
     await setLocalSessionUserId(existing.profile.id);
-    return existing.profile;
+    return { ...existing.profile, isGuest: false };
   }
   const profile: UserProfile = {
     id: 'usr-demo-evidora',
@@ -222,6 +315,7 @@ export async function signInDemoLocal(): Promise<UserProfile> {
     dailyTipEnabled: true,
     quizReminderEnabled: true,
     evidenceReminderEnabled: true,
+    isGuest: false,
     createdAt: new Date().toISOString(),
   };
   const passwordHash = await sha256Text(`evidora-salt::${demoEmail}::Demo1234`);
@@ -235,15 +329,15 @@ export async function requestPasswordReset(emailInput: string): Promise<string> 
   const email = emailInput.trim().toLowerCase();
   if (supabase) {
     const { error } = await supabase.auth.resetPasswordForEmail(email);
-    if (error) throw new Error(error.message);
-    return 'Password reset instructions have been sent to your email address.';
+    if (error) throw new Error(formatAuthError(error.message));
+    return `If an account exists for ${email}, password reset instructions have been sent to your inbox.`;
   }
   const users = await loadLocalUsers();
   const exists = users.some((u) => u.profile.email === email);
   if (!exists) {
-    throw new Error('No local account matches that email address.');
+    throw new Error('No local account matches that email address. Please verify the spelling or register.');
   }
-  return 'In Local Mode, password resets via email require a live Supabase project. You can create a new local account or connect Supabase in Settings.';
+  return 'In Local Mode, password reset emails require a live Supabase connection. Add your Supabase keys in .env (see Settings → Database & Storage) to send real recovery emails.';
 }
 
 export async function updateProfile(
@@ -263,6 +357,10 @@ export async function updateProfile(
     >
   >
 ): Promise<UserProfile> {
+  if (userId === GUEST_USER_ID) {
+    return { ...buildGuestProfile(), ...updates };
+  }
+
   if (supabase) {
     const payload: Record<string, unknown> = {};
     if (updates.fullName !== undefined) payload.full_name = updates.fullName;
@@ -283,22 +381,26 @@ export async function updateProfile(
       .eq('id', userId)
       .select('*')
       .single();
-    if (error) throw new Error(error.message);
+    if (error) throw new Error(formatAuthError(error.message));
     return mapSupabaseProfile(data);
   }
 
   const users = await loadLocalUsers();
   const idx = users.findIndex((u) => u.profile.id === userId);
   if (idx === -1) throw new Error('User profile not found.');
-  users[idx].profile = { ...users[idx].profile, ...updates };
+  users[idx].profile = { ...users[idx].profile, ...updates, isGuest: false };
   await saveLocalUsers(users);
   return users[idx].profile;
 }
 
 export async function signOut(): Promise<void> {
-  if (supabase) {
-    await supabase.auth.signOut();
-    return;
+  const storedId = await getLocalSessionUserId();
+  if (supabase && storedId !== GUEST_USER_ID) {
+    try {
+      await supabase.auth.signOut();
+    } catch {
+      // Ensure local session still clears even if offline
+    }
   }
   await setLocalSessionUserId(null);
 }

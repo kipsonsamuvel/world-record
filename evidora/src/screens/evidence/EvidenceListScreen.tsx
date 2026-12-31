@@ -14,7 +14,9 @@ import { CompositeNavigationProp, useNavigation } from '@react-navigation/native
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { AppCard, Badge, Chip, EmptyState, ScreenHeader } from '../../components/ui';
+import { GuestRestrictedView } from '../../components/GuestRestrictedView';
 import { useAppData } from '../../context/AppContext';
+import { useAuth } from '../../context/AuthContext';
 import { useDebounce } from '../../hooks';
 import { formatCurrency, formatDate, shortHash } from '../../lib/format';
 import { colors, radius, shadows, spacing } from '../../theme/theme';
@@ -29,6 +31,7 @@ const STATUS_FILTERS: ('all' | EvidenceStatus)[] = ['all', 'draft', 'preserved',
 
 export const EvidenceListScreen: React.FC = () => {
   const navigation = useNavigation<Nav>();
+  const { isGuest } = useAuth();
   const { evidenceList, loadingData, refreshAll } = useAppData();
   const [statusFilter, setStatusFilter] = useState<'all' | EvidenceStatus>('all');
   const [query, setQuery] = useState('');
@@ -53,6 +56,18 @@ export const EvidenceListScreen: React.FC = () => {
     () => filtered.reduce((sum, ev) => sum + (Number.isFinite(ev.amountLost) ? ev.amountLost : 0), 0),
     [filtered]
   );
+
+  if (isGuest) {
+    return (
+      <SafeAreaView style={styles.safe} edges={['top']}>
+        <ScreenHeader
+          title="Evidence Vault"
+          subtitle="Restricted in Guest Learning Mode"
+        />
+        <GuestRestrictedView />
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>

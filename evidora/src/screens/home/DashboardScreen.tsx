@@ -32,7 +32,7 @@ type Nav = CompositeNavigationProp<
 
 export const DashboardScreen: React.FC = () => {
   const navigation = useNavigation<Nav>();
-  const { user, backendMode } = useAuth();
+  const { user, isGuest, backendMode } = useAuth();
   const {
     evidenceList,
     completedModules,
@@ -107,7 +107,11 @@ export const DashboardScreen: React.FC = () => {
               <View>
                 <Text style={styles.brandMini}>EVIDORA</Text>
                 <Text style={styles.modeMini}>
-                  {backendMode === 'supabase' ? 'Cloud Synced' : 'Secure Local Vault'}
+                  {isGuest
+                    ? 'Guest Learning Mode'
+                    : backendMode === 'supabase'
+                    ? 'Cloud Synced'
+                    : 'Secure Local Vault'}
                 </Text>
               </View>
             </View>
@@ -185,8 +189,16 @@ export const DashboardScreen: React.FC = () => {
         </View>
 
         <View style={styles.body}>
-          {/* Beginner-friendly starting tip */}
-          {readinessScore < 40 ? (
+          {/* Beginner-friendly / Guest starting tip */}
+          {isGuest ? (
+            <InfoCallout
+              tone="warning"
+              icon="lock-closed-outline"
+              title="Guest Learning Mode Active"
+              body="Enjoy all fraud awareness guides, legal rights, practice labs & quizzes. Sign in to unlock private evidence recording & PDF exports."
+              style={{ marginBottom: spacing.md }}
+            />
+          ) : readinessScore < 40 ? (
             <InfoCallout
               tone="info"
               title="New to EVIDORA? Start in 2 Minutes"
@@ -268,15 +280,34 @@ export const DashboardScreen: React.FC = () => {
           {/* Recent Evidence */}
           <SectionHeader
             title="Recent Evidence"
-            actionLabel={evidenceList.length > 0 ? 'Manage Vault' : 'Add First'}
+            actionLabel={
+              isGuest ? 'Unlock Vault' : evidenceList.length > 0 ? 'Manage Vault' : 'Add First'
+            }
             onAction={() =>
-              evidenceList.length > 0
+              isGuest
+                ? navigation.navigate('EvidenceTab')
+                : evidenceList.length > 0
                 ? navigation.navigate('EvidenceTab')
                 : navigation.navigate('RecordEvidence')
             }
             style={{ marginTop: spacing.xl }}
           />
-          {evidenceList.length === 0 ? (
+          {isGuest ? (
+            <AppCard onPress={() => navigation.navigate('EvidenceTab')}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                <View style={[styles.emptyMiniIcon, { backgroundColor: colors.warningLight }]}>
+                  <Ionicons name="lock-closed" size={22} color={colors.warning} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.evTitle}>Private Evidence Vault Locked</Text>
+                  <Text style={styles.evMeta}>
+                    Sign in or create an account to record and preserve fraud evidence.
+                  </Text>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={colors.slate400} />
+              </View>
+            </AppCard>
+          ) : evidenceList.length === 0 ? (
             <AppCard onPress={() => navigation.navigate('RecordEvidence')}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                 <View style={styles.emptyMiniIcon}>

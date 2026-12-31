@@ -42,7 +42,7 @@ const EvidoraNavTheme = {
 };
 
 export const RootNavigator: React.FC = () => {
-  const { user, loading } = useAuth();
+  const { user, loading, authInitialRoute } = useAuth();
   const [splashDone, setSplashDone] = useState(false);
 
   const handleSplashFinish = useCallback(() => {
@@ -75,7 +75,8 @@ export const RootNavigator: React.FC = () => {
         </AppStack.Navigator>
       ) : (
         <AuthStack.Navigator
-          initialRouteName="Onboarding"
+          key={authInitialRoute}
+          initialRouteName={authInitialRoute}
           screenOptions={{ headerShown: false, animation: 'fade' }}
         >
           <AuthStack.Screen name="Onboarding" component={OnboardingScreen} />

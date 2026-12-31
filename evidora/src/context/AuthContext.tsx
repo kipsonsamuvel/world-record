@@ -1,15 +1,24 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import * as authService from '../services/authService';
 import { supabase } from '../lib/supabase';
-import { BackendMode, UserProfile } from '../types/models';
+import { AuthStackParamList, BackendMode, UserProfile } from '../types/models';
 
 interface AuthContextValue {
   user: UserProfile | null;
+  isGuest: boolean;
   loading: boolean;
   backendMode: BackendMode;
+  authInitialRoute: keyof AuthStackParamList;
   signIn: (email: string, password: string) => Promise<void>;
-  signUp: (params: { fullName: string; email: string; phone: string; password: string }) => Promise<void>;
+  signUp: (params: {
+    fullName: string;
+    email: string;
+    phone: string;
+    password: string;
+  }) => Promise<authService.SignUpResult>;
   signInDemo: () => Promise<void>;
+  enterGuestMode: () => Promise<void>;
+  exitGuestToAuth: (route?: keyof AuthStackParamList) => Promise<void>;
   resetPassword: (email: string) => Promise<string>;
   updateUserProfile: (
     updates: Partial<
@@ -36,7 +45,10 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [authInitialRoute, setAuthInitialRoute] =
+    useState<keyof AuthStackParamList>('Onboarding');
   const backendMode = authService.getBackendMode();
+  const isGuest = Boolean(user?.isGuest);
 
   const refreshUser = useCallback(async () => {
     try {
@@ -61,7 +73,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (supabase) {
       const { data } = supabase.auth.onAuthStateChange(async (_event, session) => {
         if (!session) {
-          if (active) setUser(null);
+          // Do not wipe an active Guest Learning Mode session when Supabase emits no session
+          if (active) {
+            setUser((prev) => (prev?.isGuest ? prev : null));
+          }
         } else {
           const restored = await authService.restoreSession();
           if (active) setUser(restored);
@@ -85,8 +100,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signUp = useCallback(
     async (params: { fullName: string; email: string; phone: string; password: string }) => {
-      const profile = await authService.signUp(params);
-      setUser(profile);
+      const result = await authService.signUp(params);
+      if (result.profile) {
+        setUser(result.profile);
+      }
+      return result;
     },
     []
   );
@@ -96,14 +114,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(profile);
   }, []);
 
+  const enterGuestMode = useCallback(async () => {
+    const guest = await authService.enterGuestMode();
+    setUser(guest);
+  }, []);
+
+  const exitGuestToAuth = useCallback(async (route: keyof AuthStackParamList = 'Login') => {
+    setAuthInitialRoute(route);
+    await authService.signOut();
+    setUser(null);
+  }, []);
+
   const resetPassword = useCallback(async (email: string) => {
     return authService.requestPasswordReset(email);
   }, []);
 
   const updateUserProfile = useCallback(
-    async (
-      updates: Parameters<AuthContextValue['updateUserProfile']>[0]
-    ) => {
+    async (updates: Parameters<AuthContextValue['updateUserProfile']>[0]) => {
       if (!user) return;
       const updated = await authService.updateProfile(user.id, updates);
       setUser(updated);
@@ -112,6 +139,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
 
   const signOut = useCallback(async () => {
+    setAuthInitialRoute('Login');
     await authService.signOut();
     setUser(null);
   }, []);
@@ -120,11 +148,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     <AuthContext.Provider
       value={{
         user,
+        isGuest,
         loading,
         backendMode,
+        authInitialRoute,
         signIn,
         signUp,
         signInDemo,
+        enterGuestMode,
+        exitGuestToAuth,
         resetPassword,
         updateUserProfile,
         signOut,

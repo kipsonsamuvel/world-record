@@ -81,7 +81,7 @@ interface AppContextValue {
 const AppContext = createContext<AppContextValue | null>(null);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user, updateUserProfile } = useAuth();
+  const { user, isGuest, updateUserProfile } = useAuth();
   const [loadingData, setLoadingData] = useState(false);
   const [evidenceList, setEvidenceList] = useState<EvidenceRecord[]>([]);
   const [completedModules, setCompletedModules] = useState<string[]>([]);
@@ -108,7 +108,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setLoadingData(true);
     try {
       const [ev, learning, notifs] = await Promise.all([
-        evidenceService.listEvidence(user.id),
+        // Restrict private evidence vault completely in Guest Learning Mode
+        isGuest ? Promise.resolve([]) : evidenceService.listEvidence(user.id),
         learningService.loadLearningState(user.id),
         notificationService.listNotifications(user.id),
       ]);
@@ -123,7 +124,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } finally {
       setLoadingData(false);
     }
-  }, [user]);
+  }, [user, isGuest]);
 
   useEffect(() => {
     refreshAll();
@@ -143,7 +144,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const createEvidenceRecord = useCallback(
     async (input: CreateEvidenceInput) => {
-      if (!user) throw new Error('Please sign in first.');
+      if (!user || isGuest) {
+        throw new Error('Sign in with an EVIDORA account to record private evidence.');
+      }
       const created = await evidenceService.createEvidence(user.id, input);
       setEvidenceList((prev) => [created, ...prev]);
       await awardXp(30);
@@ -156,7 +159,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setNotifications((prev) => [n, ...prev]);
       return created;
     },
-    [user, awardXp]
+    [user, isGuest, awardXp]
   );
 
   const updateEvidenceRecord = useCallback(
@@ -165,21 +168,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       updates: Partial<CreateEvidenceInput & { status: EvidenceStatus; reportReference: string }>,
       custodyNote?: { action: string; detail: string }
     ) => {
-      if (!user) throw new Error('Please sign in first.');
+      if (!user || isGuest) {
+        throw new Error('Sign in with an EVIDORA account to update private evidence.');
+      }
       const updated = await evidenceService.updateEvidence(user.id, id, updates, custodyNote);
       setEvidenceList((prev) => prev.map((r) => (r.id === id ? updated : r)));
       return updated;
     },
-    [user]
+    [user, isGuest]
   );
 
   const deleteEvidenceRecord = useCallback(
     async (id: string) => {
-      if (!user) throw new Error('Please sign in first.');
+      if (!user || isGuest) {
+        throw new Error('Sign in with an EVIDORA account to delete private evidence.');
+      }
       await evidenceService.deleteEvidence(user.id, id);
       setEvidenceList((prev) => prev.filter((r) => r.id !== id));
     },
-    [user]
+    [user, isGuest]
   );
 
   const attachFileToEvidence = useCallback(
@@ -187,34 +194,38 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       evidenceId: string,
       file: Parameters<typeof evidenceService.addAttachment>[2]
     ) => {
-      if (!user) throw new Error('Please sign in first.');
+      if (!user || isGuest) {
+        throw new Error('Sign in with an EVIDORA account to upload private evidence files.');
+      }
       const att = await evidenceService.addAttachment(user.id, evidenceId, file);
       const refreshed = await evidenceService.listEvidence(user.id);
       setEvidenceList(refreshed);
       await awardXp(15);
       return att;
     },
-    [user, awardXp]
+    [user, isGuest, awardXp]
   );
 
   const removeFileFromEvidence = useCallback(
     async (evidenceId: string, attachment: EvidenceAttachment) => {
-      if (!user) throw new Error('Please sign in first.');
+      if (!user || isGuest) {
+        throw new Error('Sign in with an EVIDORA account to manage private evidence files.');
+      }
       await evidenceService.removeAttachment(user.id, evidenceId, attachment);
       const refreshed = await evidenceService.listEvidence(user.id);
       setEvidenceList(refreshed);
     },
-    [user]
+    [user, isGuest]
   );
 
   const recordCustodyEvent = useCallback(
     async (evidenceId: string, action: string, detail: string) => {
-      if (!user) return;
+      if (!user || isGuest) return;
       await evidenceService.logCustodyEvent(user.id, evidenceId, action, detail);
       const refreshed = await evidenceService.listEvidence(user.id);
       setEvidenceList(refreshed);
     },
-    [user]
+    [user, isGuest]
   );
 
   const toggleModuleComplete = useCallback(

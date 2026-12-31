@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -12,28 +12,49 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { AppButton, AppInput } from '../../components/ui';
+import { AppButton, AppInput, Badge } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { registerSchema } from '../../lib/validation';
-import { colors, gradients, radius, spacing } from '../../theme/theme';
+import { colors, gradients, radius, shadows, spacing } from '../../theme/theme';
 import { AuthStackParamList } from '../../types/models';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Register'>;
 
 export const RegisterScreen: React.FC<Props> = ({ navigation }) => {
-  const { signUp } = useAuth();
+  const { signUp, enterGuestMode, backendMode } = useAuth();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
+  const [showConfirmPass, setShowConfirmPass] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
   const [loading, setLoading] = useState(false);
+
+  const rules = useMemo(
+    () => [
+      { label: 'At least 8 characters', ok: password.length >= 8 },
+      { label: 'One uppercase letter (A–Z)', ok: /[A-Z]/.test(password) },
+      { label: 'One number (0–9)', ok: /[0-9]/.test(password) },
+      {
+        label: 'Passwords match',
+        ok: confirmPassword.length > 0 && password === confirmPassword,
+      },
+    ],
+    [password, confirmPassword]
+  );
+
+  const clearFieldError = (field: string) => {
+    if (errors[field]) setErrors((prev) => ({ ...prev, [field]: '' }));
+    if (formError) setFormError('');
+  };
 
   const handleRegister = async () => {
     setFormError('');
+    setSuccessMsg('');
     const parsed = registerSchema.safeParse({
       fullName,
       email,
@@ -45,7 +66,7 @@ export const RegisterScreen: React.FC<Props> = ({ navigation }) => {
       const next: Record<string, string> = {};
       parsed.error.issues.forEach((i) => {
         const key = String(i.path[0] ?? 'form');
-        next[key] = i.message;
+        if (!next[key]) next[key] = i.message;
       });
       setErrors(next);
       return;
@@ -53,14 +74,20 @@ export const RegisterScreen: React.FC<Props> = ({ navigation }) => {
     setErrors({});
     setLoading(true);
     try {
-      await signUp({
+      const result = await signUp({
         fullName: parsed.data.fullName,
         email: parsed.data.email,
         phone: parsed.data.phone,
         password: parsed.data.password,
       });
+      if (result.needsEmailConfirmation) {
+        setSuccessMsg(
+          result.message ??
+            'Account created! Please check your email inbox to confirm your account before signing in.'
+        );
+      }
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Registration failed.');
+      setFormError(err instanceof Error ? err.message : 'Registration failed. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -72,20 +99,54 @@ export const RegisterScreen: React.FC<Props> = ({ navigation }) => {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={{ flex: 1 }}
       >
-        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
           <LinearGradient colors={gradients.deepNavy} style={styles.top}>
-            <TouchableOpacity onPress={() => navigation.goBack()} style={styles.back}>
-              <Ionicons name="arrow-back" size={22} color={colors.white} />
-            </TouchableOpacity>
+            <View style={styles.topRow}>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel="Go back"
+                onPress={() =>
+                  navigation.canGoBack() ? navigation.goBack() : navigation.replace('Login')
+                }
+                style={styles.back}
+              >
+                <Ionicons name="arrow-back" size={22} color={colors.white} />
+              </TouchableOpacity>
+              <Badge
+                label={backendMode === 'supabase' ? 'Supabase Auth' : 'Local Auth'}
+                tone={backendMode === 'supabase' ? 'green' : 'blue'}
+                icon={backendMode === 'supabase' ? 'cloud-done' : 'shield-checkmark'}
+              />
+            </View>
             <Text style={styles.title}>Create Your Account</Text>
             <Text style={styles.subtitle}>
-              Start documenting evidence & learning your legal rights
+              Protect your evidence records & track your legal readiness
             </Text>
           </LinearGradient>
 
-          <View style={styles.card}>
+          <View style={[styles.card, shadows.card]}>
+            {successMsg ? (
+              <View style={styles.successBox} accessibilityRole="alert">
+                <Ionicons name="mail-open-outline" size={20} color={colors.success} />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.successTitle}>Verification Email Sent</Text>
+                  <Text style={styles.successText}>{successMsg}</Text>
+                  <TouchableOpacity
+                    onPress={() => navigation.replace('Login')}
+                    style={{ marginTop: 8 }}
+                  >
+                    <Text style={styles.linkText}>Go to Sign In →</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            ) : null}
+
             {formError ? (
-              <View style={styles.alert}>
+              <View style={styles.alert} accessibilityRole="alert">
                 <Ionicons name="alert-circle" size={18} color={colors.danger} />
                 <Text style={styles.alertText}>{formError}</Text>
               </View>
@@ -96,8 +157,12 @@ export const RegisterScreen: React.FC<Props> = ({ navigation }) => {
               required
               icon="person-outline"
               value={fullName}
-              onChangeText={setFullName}
+              onChangeText={(v) => {
+                setFullName(v);
+                clearFieldError('fullName');
+              }}
               placeholder="e.g., Priya Nair"
+              autoComplete="name"
               error={errors.fullName}
             />
             <AppInput
@@ -105,17 +170,24 @@ export const RegisterScreen: React.FC<Props> = ({ navigation }) => {
               required
               icon="mail-outline"
               value={email}
-              onChangeText={setEmail}
+              onChangeText={(v) => {
+                setEmail(v);
+                clearFieldError('email');
+              }}
               placeholder="you@example.com"
               autoCapitalize="none"
               keyboardType="email-address"
+              autoComplete="email"
               error={errors.email}
             />
             <AppInput
               label="Phone Number (Optional)"
               icon="call-outline"
               value={phone}
-              onChangeText={setPhone}
+              onChangeText={(v) => {
+                setPhone(v);
+                clearFieldError('phone');
+              }}
               placeholder="+91 98765 43210"
               keyboardType="phone-pad"
               error={errors.phone}
@@ -125,15 +197,24 @@ export const RegisterScreen: React.FC<Props> = ({ navigation }) => {
               required
               icon="lock-closed-outline"
               value={password}
-              onChangeText={setPassword}
+              onChangeText={(v) => {
+                setPassword(v);
+                clearFieldError('password');
+                clearFieldError('confirmPassword');
+              }}
               placeholder="Min 8 chars, uppercase & number"
               secureTextEntry={!showPass}
               error={errors.password}
               rightElement={
-                <TouchableOpacity onPress={() => setShowPass((v) => !v)} hitSlop={8}>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={showPass ? 'Hide password' : 'Show password'}
+                  onPress={() => setShowPass((v) => !v)}
+                  hitSlop={10}
+                >
                   <Ionicons
                     name={showPass ? 'eye-off-outline' : 'eye-outline'}
-                    size={20}
+                    size={21}
                     color={colors.slate500}
                   />
                 </TouchableOpacity>
@@ -144,18 +225,73 @@ export const RegisterScreen: React.FC<Props> = ({ navigation }) => {
               required
               icon="checkmark-circle-outline"
               value={confirmPassword}
-              onChangeText={setConfirmPassword}
-              placeholder="Re-enter password"
-              secureTextEntry={!showPass}
+              onChangeText={(v) => {
+                setConfirmPassword(v);
+                clearFieldError('confirmPassword');
+              }}
+              placeholder="Re-enter your password"
+              secureTextEntry={!showConfirmPass}
               error={errors.confirmPassword}
+              rightElement={
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={showConfirmPass ? 'Hide confirm password' : 'Show confirm password'}
+                  onPress={() => setShowConfirmPass((v) => !v)}
+                  hitSlop={10}
+                >
+                  <Ionicons
+                    name={showConfirmPass ? 'eye-off-outline' : 'eye-outline'}
+                    size={21}
+                    color={colors.slate500}
+                  />
+                </TouchableOpacity>
+              }
             />
 
+            {/* Live password checklist */}
+            {password.length > 0 || confirmPassword.length > 0 ? (
+              <View style={styles.rulesBox}>
+                {rules.map((r) => (
+                  <View key={r.label} style={styles.ruleRow}>
+                    <Ionicons
+                      name={r.ok ? 'checkmark-circle' : 'ellipse-outline'}
+                      size={14}
+                      color={r.ok ? colors.success : colors.slate400}
+                    />
+                    <Text
+                      style={[
+                        styles.ruleText,
+                        r.ok && { color: colors.successText, fontWeight: '600' },
+                      ]}
+                    >
+                      {r.label}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+
             <Text style={styles.privacyNote}>
-              Your evidence records are scoped privately to your account with SHA-256 integrity
-              fingerprints.
+              Your private evidence records and uploads are strictly isolated to your account using
+              Row Level Security and SHA-256 hashes.
             </Text>
 
-            <AppButton title="Create Account" onPress={handleRegister} loading={loading} size="lg" />
+            <AppButton
+              title="Create Account"
+              onPress={handleRegister}
+              loading={loading}
+              icon="person-add-outline"
+              size="lg"
+            />
+
+            <AppButton
+              title="Explore as Guest (Learning Only)"
+              onPress={enterGuestMode}
+              variant="secondary"
+              icon="school-outline"
+              size="md"
+              style={{ marginTop: spacing.md }}
+            />
 
             <View style={styles.footerRow}>
               <Text style={styles.footerText}>Already have an account? </Text>
@@ -174,37 +310,50 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.canvas },
   scroll: { flexGrow: 1, paddingBottom: spacing.xxl },
   top: {
-    paddingTop: 52,
-    paddingBottom: 38,
+    paddingTop: 48,
+    paddingBottom: 42,
     paddingHorizontal: spacing.xl,
     borderBottomLeftRadius: radius.xxl,
     borderBottomRightRadius: radius.xxl,
   },
+  topRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: spacing.md,
+  },
   back: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: 'rgba(255,255,255,0.14)',
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255,255,255,0.16)',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: spacing.md,
   },
   title: { fontSize: 24, fontWeight: '800', color: colors.white },
   subtitle: { fontSize: 13, color: colors.sky200, marginTop: 3 },
   card: {
     backgroundColor: colors.white,
     marginHorizontal: spacing.lg,
-    marginTop: -22,
+    marginTop: -24,
     borderRadius: radius.xl,
     padding: spacing.xl,
     borderWidth: 1,
-    borderColor: '#E8EFFA',
-    shadowColor: '#0F2342',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
-    elevation: 4,
+    borderColor: colors.borderLight,
   },
+  successBox: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    backgroundColor: colors.successLight,
+    padding: spacing.md,
+    borderRadius: radius.md,
+    marginBottom: spacing.md,
+    gap: 10,
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+  },
+  successTitle: { fontSize: 13.5, fontWeight: '800', color: colors.successText },
+  successText: { fontSize: 12.5, color: colors.successText, lineHeight: 18, marginTop: 2 },
   alert: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -213,8 +362,21 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     marginBottom: spacing.md,
     gap: 8,
+    borderWidth: 1,
+    borderColor: '#FECACA',
   },
-  alertText: { flex: 1, fontSize: 12.5, color: colors.dangerText, fontWeight: '600' },
+  alertText: { flex: 1, fontSize: 12.5, color: colors.dangerText, fontWeight: '600', lineHeight: 18 },
+  rulesBox: {
+    backgroundColor: colors.ice50,
+    borderRadius: radius.md,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.sky200,
+    marginBottom: spacing.md,
+    gap: 5,
+  },
+  ruleRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  ruleText: { fontSize: 12, color: colors.slate600 },
   privacyNote: {
     fontSize: 12,
     color: colors.slate500,
@@ -223,5 +385,5 @@ const styles = StyleSheet.create({
   },
   footerRow: { flexDirection: 'row', justifyContent: 'center', marginTop: spacing.xl },
   footerText: { fontSize: 13.5, color: colors.slate600 },
-  linkText: { fontSize: 13.5, fontWeight: '700', color: colors.royal600 },
+  linkText: { fontSize: 13.5, fontWeight: '700', color: colors.royal },
 });

@@ -22,7 +22,7 @@ type Nav = CompositeNavigationProp<
 
 export const ProfileScreen: React.FC = () => {
   const navigation = useNavigation<Nav>();
-  const { user, backendMode, signOut } = useAuth();
+  const { user, isGuest, backendMode, signOut, exitGuestToAuth } = useAuth();
   const { evidenceList, completedModules, quizAttempts, readinessScore, bookmarks } = useAppData();
 
   const passedQuizzes = new Set(quizAttempts.filter((a) => a.passed).map((a) => a.quizId)).size;
@@ -69,6 +69,17 @@ export const ProfileScreen: React.FC = () => {
   ];
 
   const handleSignOut = () => {
+    if (isGuest) {
+      Alert.alert(
+        'Exit Guest Mode?',
+        'You will return to the Sign In screen. Create a free account anytime to unlock your private Evidence Vault.',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Exit Guest Mode', style: 'destructive', onPress: () => exitGuestToAuth('Login') },
+        ]
+      );
+      return;
+    }
     Alert.alert('Sign Out', 'Are you sure you want to sign out of EVIDORA?', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Sign Out', style: 'destructive', onPress: signOut },
@@ -83,12 +94,18 @@ export const ProfileScreen: React.FC = () => {
             <Text style={styles.initials}>{getInitials(user?.fullName || user?.email || 'EV')}</Text>
           </View>
           <Text style={styles.name}>{user?.fullName || 'EVIDORA User'}</Text>
-          <Text style={styles.email}>{user?.email}</Text>
+          <Text style={styles.email}>{isGuest ? 'Limited learning access' : user?.email}</Text>
           <View style={styles.heroBadges}>
             <Badge
-              label={backendMode === 'supabase' ? 'Supabase Live' : 'Local Vault'}
-              tone={backendMode === 'supabase' ? 'green' : 'blue'}
-              icon={backendMode === 'supabase' ? 'cloud-done' : 'lock-closed'}
+              label={
+                isGuest
+                  ? 'Guest Mode'
+                  : backendMode === 'supabase'
+                  ? 'Supabase Live'
+                  : 'Local Vault'
+              }
+              tone={isGuest ? 'amber' : backendMode === 'supabase' ? 'green' : 'blue'}
+              icon={isGuest ? 'school' : backendMode === 'supabase' ? 'cloud-done' : 'lock-closed'}
             />
             <Badge label={`${user?.xpPoints ?? 0} XP`} tone="amber" icon="flash" />
           </View>
@@ -100,7 +117,7 @@ export const ProfileScreen: React.FC = () => {
             <Text style={styles.statLab}>Readiness</Text>
           </View>
           <View style={styles.statBox}>
-            <Text style={styles.statVal}>{evidenceList.length}</Text>
+            <Text style={styles.statVal}>{isGuest ? '🔒' : evidenceList.length}</Text>
             <Text style={styles.statLab}>Evidence</Text>
           </View>
           <View style={styles.statBox}>
@@ -139,12 +156,29 @@ export const ProfileScreen: React.FC = () => {
             ))}
           </AppCard>
 
-          <AppButton
-            title="Sign Out"
-            variant="outline"
-            icon="log-out-outline"
-            onPress={handleSignOut}
-          />
+          {isGuest ? (
+            <View style={{ gap: 10 }}>
+              <AppButton
+                title="Create Account to Unlock Vault"
+                icon="person-add-outline"
+                onPress={() => exitGuestToAuth('Register')}
+                size="lg"
+              />
+              <AppButton
+                title="Sign In / Exit Guest Mode"
+                variant="outline"
+                icon="log-out-outline"
+                onPress={handleSignOut}
+              />
+            </View>
+          ) : (
+            <AppButton
+              title="Sign Out"
+              variant="outline"
+              icon="log-out-outline"
+              onPress={handleSignOut}
+            />
+          )}
           <Text style={styles.version}>EVIDORA v1.0.0 • Legal Awareness & Fraud Evidence</Text>
         </View>
       </ScrollView>

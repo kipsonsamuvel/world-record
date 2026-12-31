@@ -13,22 +13,30 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { BrandLogo } from '../../components/BrandLogo';
-import { AppButton, AppInput } from '../../components/ui';
+import { AppButton, AppInput, Badge } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { loginSchema } from '../../lib/validation';
-import { colors, gradients, radius, spacing } from '../../theme/theme';
+import { colors, gradients, radius, shadows, spacing } from '../../theme/theme';
 import { AuthStackParamList } from '../../types/models';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Login'>;
 
 export const LoginScreen: React.FC<Props> = ({ navigation }) => {
-  const { signIn, signInDemo, backendMode } = useAuth();
+  const { signIn, signInDemo, enterGuestMode, backendMode } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [guestLoading, setGuestLoading] = useState(false);
+
+  const clearFieldError = (field: string) => {
+    if (errors[field]) {
+      setErrors((prev) => ({ ...prev, [field]: '' }));
+    }
+    if (formError) setFormError('');
+  };
 
   const handleLogin = async () => {
     setFormError('');
@@ -37,7 +45,7 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
       const next: Record<string, string> = {};
       parsed.error.issues.forEach((i) => {
         const key = String(i.path[0] ?? 'form');
-        next[key] = i.message;
+        if (!next[key]) next[key] = i.message;
       });
       setErrors(next);
       return;
@@ -47,9 +55,18 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
     try {
       await signIn(parsed.data.email, parsed.data.password);
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Unable to sign in.');
+      setFormError(err instanceof Error ? err.message : 'Unable to sign in. Please try again.');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleGuestMode = async () => {
+    setGuestLoading(true);
+    try {
+      await enterGuestMode();
+    } finally {
+      setGuestLoading(false);
     }
   };
 
@@ -59,32 +76,44 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={{ flex: 1 }}
       >
-        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
           <LinearGradient colors={gradients.deepNavy} style={styles.top}>
-            {navigation.canGoBack() ? (
-              <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityLabel="Go back"
-                onPress={() => navigation.goBack()}
-                style={styles.back}
-              >
-                <Ionicons name="arrow-back" size={22} color={colors.white} />
-              </TouchableOpacity>
-            ) : (
-              <View style={styles.backSpacer} />
-            )}
+            <View style={styles.topRow}>
+              {navigation.canGoBack() ? (
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel="Go back"
+                  onPress={() => navigation.goBack()}
+                  style={styles.back}
+                >
+                  <Ionicons name="arrow-back" size={22} color={colors.white} />
+                </TouchableOpacity>
+              ) : (
+                <View style={styles.backSpacer} />
+              )}
+              <Badge
+                label={backendMode === 'supabase' ? 'Supabase Auth' : 'Local Auth'}
+                tone={backendMode === 'supabase' ? 'green' : 'blue'}
+                icon={backendMode === 'supabase' ? 'cloud-done' : 'shield-checkmark'}
+              />
+            </View>
+
             <View style={styles.brandRow}>
-              <BrandLogo size={42} light />
-              <View>
+              <BrandLogo size={48} light />
+              <View style={{ flex: 1 }}>
                 <Text style={styles.title}>Welcome Back</Text>
-                <Text style={styles.subtitle}>Sign in to access your EVIDORA vault</Text>
+                <Text style={styles.subtitle}>Sign in to access your private EVIDORA vault</Text>
               </View>
             </View>
           </LinearGradient>
 
-          <View style={styles.card}>
+          <View style={[styles.card, shadows.card]}>
             {formError ? (
-              <View style={styles.alert}>
+              <View style={styles.alert} accessibilityRole="alert">
                 <Ionicons name="alert-circle" size={18} color={colors.danger} />
                 <Text style={styles.alertText}>{formError}</Text>
               </View>
@@ -95,7 +124,10 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
               required
               icon="mail-outline"
               value={email}
-              onChangeText={setEmail}
+              onChangeText={(v) => {
+                setEmail(v);
+                clearFieldError('email');
+              }}
               placeholder="you@example.com"
               autoCapitalize="none"
               keyboardType="email-address"
@@ -108,15 +140,24 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
               required
               icon="lock-closed-outline"
               value={password}
-              onChangeText={setPassword}
+              onChangeText={(v) => {
+                setPassword(v);
+                clearFieldError('password');
+              }}
               placeholder="Enter your password"
               secureTextEntry={!showPass}
+              autoComplete="password"
               error={errors.password}
               rightElement={
-                <TouchableOpacity onPress={() => setShowPass((v) => !v)} hitSlop={8}>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={showPass ? 'Hide password' : 'Show password'}
+                  onPress={() => setShowPass((v) => !v)}
+                  hitSlop={10}
+                >
                   <Ionicons
                     name={showPass ? 'eye-off-outline' : 'eye-outline'}
-                    size={20}
+                    size={21}
                     color={colors.slate500}
                   />
                 </TouchableOpacity>
@@ -124,27 +165,54 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
             />
 
             <TouchableOpacity
+              accessibilityRole="button"
               onPress={() => navigation.navigate('ForgotPassword')}
               style={styles.forgotWrap}
             >
               <Text style={styles.linkText}>Forgot password?</Text>
             </TouchableOpacity>
 
-            <AppButton title="Sign In" onPress={handleLogin} loading={loading} size="lg" />
+            <AppButton
+              title="Sign In"
+              onPress={handleLogin}
+              loading={loading}
+              icon="log-in-outline"
+              size="lg"
+            />
+
+            {/* Divider */}
+            <View style={styles.orRow}>
+              <View style={styles.orLine} />
+              <Text style={styles.orText}>OR</Text>
+              <View style={styles.orLine} />
+            </View>
+
+            {/* Guest Learning Mode */}
+            <AppButton
+              title="Continue as Guest (Learning Mode)"
+              onPress={handleGuestMode}
+              loading={guestLoading}
+              variant="secondary"
+              icon="school-outline"
+            />
+            <Text style={styles.guestNote}>
+              Explore fraud guides, legal rights & quizzes right away. Private evidence records remain locked until you sign in.
+            </Text>
 
             {backendMode === 'local' ? (
               <AppButton
-                title="Continue with Demo Account"
+                title="Try Demo Account (Full Vault)"
                 onPress={signInDemo}
-                variant="secondary"
+                variant="outline"
                 icon="sparkles-outline"
-                style={{ marginTop: spacing.md }}
+                size="sm"
+                style={{ marginTop: spacing.sm }}
               />
             ) : null}
 
             <View style={styles.footerRow}>
               <Text style={styles.footerText}>New to EVIDORA? </Text>
-              <TouchableOpacity onPress={() => navigation.replace('Register')}>
+              <TouchableOpacity onPress={() => navigation.navigate('Register')}>
                 <Text style={styles.linkText}>Create Account</Text>
               </TouchableOpacity>
             </View>
@@ -157,25 +225,31 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.canvas },
-  scroll: { flexGrow: 1 },
+  scroll: { flexGrow: 1, paddingBottom: spacing.xxl },
   top: {
-    paddingTop: 52,
-    paddingBottom: 38,
+    paddingTop: 48,
+    paddingBottom: 42,
     paddingHorizontal: spacing.xl,
     borderBottomLeftRadius: radius.xxl,
     borderBottomRightRadius: radius.xxl,
   },
-  back: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: 'rgba(255,255,255,0.14)',
+  topRow: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'space-between',
     marginBottom: spacing.lg,
   },
+  back: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255,255,255,0.16)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   backSpacer: {
-    height: 18,
+    width: 40,
+    height: 40,
   },
   brandRow: {
     flexDirection: 'row',
@@ -195,16 +269,11 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.white,
     marginHorizontal: spacing.lg,
-    marginTop: -22,
+    marginTop: -24,
     borderRadius: radius.xl,
     padding: spacing.xl,
     borderWidth: 1,
-    borderColor: '#E8EFFA',
-    shadowColor: '#0F2342',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
-    elevation: 4,
+    borderColor: colors.borderLight,
   },
   alert: {
     flexDirection: 'row',
@@ -214,12 +283,15 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     marginBottom: spacing.md,
     gap: 8,
+    borderWidth: 1,
+    borderColor: '#FECACA',
   },
   alertText: {
     flex: 1,
     fontSize: 12.5,
     color: colors.dangerText,
     fontWeight: '600',
+    lineHeight: 18,
   },
   forgotWrap: {
     alignSelf: 'flex-end',
@@ -227,9 +299,34 @@ const styles = StyleSheet.create({
     marginTop: -4,
   },
   linkText: {
-    fontSize: 13,
+    fontSize: 13.5,
     fontWeight: '700',
-    color: colors.royal600,
+    color: colors.royal,
+  },
+  orRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginVertical: spacing.lg,
+  },
+  orLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: colors.slate200,
+  },
+  orText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: colors.slate400,
+    letterSpacing: 0.6,
+  },
+  guestNote: {
+    fontSize: 11.5,
+    color: colors.slate500,
+    textAlign: 'center',
+    lineHeight: 16,
+    marginTop: 8,
+    marginBottom: 6,
   },
   footerRow: {
     flexDirection: 'row',

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { AppButton, AppCard, AppInput, ScreenHeader } from '../../components/ui';
+import { AppButton, AppCard, AppInput, InfoCallout, ScreenHeader } from '../../components/ui';
 import { useAppData } from '../../context/AppContext';
 import { useAuth } from '../../context/AuthContext';
 import { profileSchema } from '../../lib/validation';
@@ -12,7 +12,7 @@ import { RootStackParamList } from '../../types/models';
 type Props = NativeStackScreenProps<RootStackParamList, 'Settings'>;
 
 export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
-  const { user, updateUserProfile } = useAuth();
+  const { user, isGuest, updateUserProfile, exitGuestToAuth } = useAuth();
   const { resetProgress } = useAppData();
 
   const [fullName, setFullName] = useState(user?.fullName ?? '');
@@ -25,6 +25,17 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
   const [saving, setSaving] = useState(false);
 
   const handleSave = async () => {
+    if (isGuest) {
+      Alert.alert(
+        'Account Required',
+        'Please sign in or create a free account to save personal profile settings.',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Create Account', onPress: () => exitGuestToAuth('Register') },
+        ]
+      );
+      return;
+    }
     const parsed = profileSchema.safeParse({ fullName, phone, city, country });
     if (!parsed.success) {
       Alert.alert('Validation Error', parsed.error.issues[0]?.message ?? 'Check profile fields.');
@@ -73,6 +84,22 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
       />
 
       <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: spacing.xxxl }}>
+        {isGuest ? (
+          <View style={{ marginBottom: spacing.md }}>
+            <InfoCallout
+              tone="warning"
+              icon="lock-closed-outline"
+              title="Guest Mode Preferences"
+              body="Personal profile sync requires an EVIDORA account. Create a free account to back up your profile and unlock private evidence records."
+              style={{ marginBottom: spacing.sm }}
+            />
+            <AppButton
+              title="Sign In / Create Account"
+              icon="person-add-outline"
+              onPress={() => exitGuestToAuth('Register')}
+            />
+          </View>
+        ) : null}
         <AppCard style={styles.section}>
           <Text style={styles.heading}>Personal Information</Text>
           <AppInput

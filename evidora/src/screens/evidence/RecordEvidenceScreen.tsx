@@ -16,7 +16,9 @@ import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AppButton, AppCard, AppInput, Chip, ScreenHeader } from '../../components/ui';
+import { GuestRestrictedView } from '../../components/GuestRestrictedView';
 import { useAppData } from '../../context/AppContext';
+import { useAuth } from '../../context/AuthContext';
 import { formatFileSize } from '../../lib/format';
 import { evidenceSchema } from '../../lib/validation';
 import { colors, radius, spacing } from '../../theme/theme';
@@ -51,6 +53,7 @@ const CATEGORIES: FraudCategory[] = [
 const SEVERITIES: EvidenceSeverity[] = ['low', 'medium', 'high', 'critical'];
 
 export const RecordEvidenceScreen: React.FC<Props> = ({ route, navigation }) => {
+  const { isGuest } = useAuth();
   const { evidenceList, createEvidenceRecord, updateEvidenceRecord, attachFileToEvidence } =
     useAppData();
   const editId = route.params?.editId;
@@ -242,6 +245,22 @@ export const RecordEvidenceScreen: React.FC<Props> = ({ route, navigation }) => 
       setSaving(false);
     }
   };
+
+  if (isGuest) {
+    return (
+      <SafeAreaView style={styles.safe} edges={['top']}>
+        <ScreenHeader
+          title="Record Fraud Evidence"
+          subtitle="Account required to save private evidence"
+          onBack={() => navigation.goBack()}
+        />
+        <GuestRestrictedView
+          title="Sign In to Record Evidence"
+          subtitle="Private fraud incident logs and uploaded attachments are isolated to authenticated accounts. Sign in or create a free account to start preserving evidence."
+        />
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>

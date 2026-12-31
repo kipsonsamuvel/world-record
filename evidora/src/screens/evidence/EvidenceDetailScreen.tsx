@@ -16,6 +16,7 @@ import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AppButton, AppCard, Badge, EmptyState, ScreenHeader } from '../../components/ui';
+import { GuestRestrictedView } from '../../components/GuestRestrictedView';
 import { useAppData } from '../../context/AppContext';
 import { useAuth } from '../../context/AuthContext';
 import {
@@ -34,7 +35,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'EvidenceDetail'>;
 const STATUS_LIST: EvidenceStatus[] = ['draft', 'preserved', 'reported', 'archived'];
 
 export const EvidenceDetailScreen: React.FC<Props> = ({ route, navigation }) => {
-  const { user } = useAuth();
+  const { user, isGuest } = useAuth();
   const {
     evidenceList,
     updateEvidenceRecord,
@@ -49,6 +50,15 @@ export const EvidenceDetailScreen: React.FC<Props> = ({ route, navigation }) => 
   const [uploading, setUploading] = useState(false);
   const [reportRefInput, setReportRefInput] = useState(record?.reportReference ?? '');
   const [previewUri, setPreviewUri] = useState<string | null>(null);
+
+  if (isGuest) {
+    return (
+      <SafeAreaView style={styles.safe} edges={['top']}>
+        <ScreenHeader title="Evidence Detail" onBack={() => navigation.goBack()} />
+        <GuestRestrictedView />
+      </SafeAreaView>
+    );
+  }
 
   if (!record) {
     return (
