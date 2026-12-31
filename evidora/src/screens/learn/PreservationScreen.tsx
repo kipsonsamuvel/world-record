@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { AppCard, Badge, ScreenHeader } from '../../components/ui';
+import { AppCard, Badge, Chip, InfoCallout, ScreenHeader } from '../../components/ui';
 import { PRESERVATION_STEPS } from '../../constants/preservation';
 import { useAppData } from '../../context/AppContext';
 import { colors, radius, spacing } from '../../theme/theme';
@@ -13,16 +13,20 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Preservation'>;
 
 export const PreservationScreen: React.FC<Props> = ({ navigation }) => {
   const { checkedPreservationSteps, togglePreservationCheck } = useAppData();
+  const [filter, setFilter] = React.useState<'all' | 'pending' | 'done'>('all');
 
   const groups = useMemo(() => {
     const map = new Map<string, typeof PRESERVATION_STEPS>();
     for (const s of PRESERVATION_STEPS) {
+      const checked = checkedPreservationSteps.includes(s.id);
+      if (filter === 'pending' && checked) continue;
+      if (filter === 'done' && !checked) continue;
       const list = map.get(s.group) ?? [];
       list.push(s);
       map.set(s.group, list);
     }
     return Array.from(map.entries());
-  }, []);
+  }, [checkedPreservationSteps, filter]);
 
   const pct = Math.round((checkedPreservationSteps.length / PRESERVATION_STEPS.length) * 100);
 
@@ -35,6 +39,14 @@ export const PreservationScreen: React.FC<Props> = ({ navigation }) => {
       />
 
       <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: spacing.xxxl }}>
+        <InfoCallout
+          tone="info"
+          icon="shield-checkmark-outline"
+          title="Chain-of-Custody Awareness"
+          body="Keep original uncropped screenshots, WhatsApp exports, emails, bank PDFs, and call logs intact. Log dates, times, and backups without editing source files."
+          style={{ marginBottom: spacing.md }}
+        />
+
         <AppCard style={styles.progressCard}>
           <View style={styles.progTop}>
             <Text style={styles.progTitle}>Evidence Readiness Checklist</Text>
@@ -47,6 +59,24 @@ export const PreservationScreen: React.FC<Props> = ({ navigation }) => {
             Tap each guideline below as you verify your practice. Completed steps stay synced to your profile (+5 XP each).
           </Text>
         </AppCard>
+
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ paddingBottom: spacing.md }}
+        >
+          <Chip label={`All (${PRESERVATION_STEPS.length})`} active={filter === 'all'} onPress={() => setFilter('all')} />
+          <Chip
+            label={`Remaining (${PRESERVATION_STEPS.length - checkedPreservationSteps.length})`}
+            active={filter === 'pending'}
+            onPress={() => setFilter('pending')}
+          />
+          <Chip
+            label={`Completed (${checkedPreservationSteps.length})`}
+            active={filter === 'done'}
+            onPress={() => setFilter('done')}
+          />
+        </ScrollView>
 
         {groups.map(([groupName, steps]) => (
           <View key={groupName} style={{ marginBottom: spacing.lg }}>
