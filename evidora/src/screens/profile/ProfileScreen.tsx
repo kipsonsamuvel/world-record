@@ -1,12 +1,12 @@
 import React from 'react';
-import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { CompositeNavigationProp, useNavigation } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { AppButton, AppCard, Badge } from '../../components/ui';
+import { AppButton, AppCard, Badge, ListTile } from '../../components/ui';
 import { FRAUD_MODULES } from '../../constants/fraudModules';
 import { QUIZ_SETS } from '../../constants/quizzes';
 import { useAppData } from '../../context/AppContext';
@@ -126,25 +126,16 @@ export const ProfileScreen: React.FC = () => {
             </Text>
           </AppCard>
 
-          <AppCard style={{ paddingVertical: 6, marginBottom: spacing.lg }}>
+          <AppCard style={{ paddingVertical: 4, marginBottom: spacing.lg }}>
             {menuItems.map((item, idx) => (
-              <TouchableOpacity
+              <ListTile
                 key={item.label}
-                style={[styles.menuRow, idx < menuItems.length - 1 && styles.menuBorder]}
-                activeOpacity={0.75}
+                icon={item.icon}
+                title={item.label}
+                subtitle={item.sub}
                 onPress={item.onPress}
-              >
-                <View style={styles.menuIcon}>
-                  <Ionicons name={item.icon} size={20} color={colors.royal600} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.menuLabel}>{item.label}</Text>
-                  <Text style={styles.menuSub} numberOfLines={1}>
-                    {item.sub}
-                  </Text>
-                </View>
-                <Ionicons name="chevron-forward" size={18} color={colors.slate400} />
-              </TouchableOpacity>
+                showDivider={idx < menuItems.length - 1}
+              />
             ))}
           </AppCard>
 

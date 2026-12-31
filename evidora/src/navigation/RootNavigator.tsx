@@ -89,7 +89,7 @@ export const RootNavigator: React.FC = () => {
 const styles = StyleSheet.create({
   splash: {
     flex: 1,
-    backgroundColor: colors.navy950,
+    backgroundColor: colors.navy,
     alignItems: 'center',
     justifyContent: 'center',
   },

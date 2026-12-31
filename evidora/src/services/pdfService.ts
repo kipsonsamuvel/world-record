@@ -62,7 +62,7 @@ export function buildEvidenceDossierHtml(record: EvidenceRecord, user: UserProfi
       line-height: 1.5;
     }
     .header {
-      background: linear-gradient(135deg, #0a1628 0%, #16325c 60%, #1d4ed8 100%);
+      background: linear-gradient(135deg, #142B4A 0%, #1B3A63 58%, #2563EB 100%);
       color: #ffffff;
       padding: 24px 28px;
       border-radius: 12px;

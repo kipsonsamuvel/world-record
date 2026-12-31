@@ -204,6 +204,8 @@ export const EvidenceListScreen: React.FC = () => {
 
       {/* Floating Action Button */}
       <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityLabel="Record new fraud evidence"
         activeOpacity={0.9}
         onPress={() => navigation.navigate('RecordEvidence')}
         style={[styles.fab, shadows.elevated]}

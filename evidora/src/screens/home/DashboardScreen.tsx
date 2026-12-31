@@ -15,7 +15,7 @@ import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { BrandLogo } from '../../components/BrandLogo';
 import { ProgressRing } from '../../components/ProgressRing';
-import { AppCard, Badge, SectionHeader } from '../../components/ui';
+import { AppCard, Badge, InfoCallout, SectionHeader } from '../../components/ui';
 import { DAILY_FRAUD_TIPS, FRAUD_MODULES } from '../../constants/fraudModules';
 import { LEGAL_RIGHTS } from '../../constants/legalRights';
 import { useAppData } from '../../context/AppContext';
@@ -185,6 +185,16 @@ export const DashboardScreen: React.FC = () => {
         </View>
 
         <View style={styles.body}>
+          {/* Beginner-friendly starting tip */}
+          {readinessScore < 40 ? (
+            <InfoCallout
+              tone="info"
+              title="New to EVIDORA? Start in 2 Minutes"
+              body="Tap Legal Rights to learn your protections, then use Record Evidence whenever you spot a suspicious message, call, or transaction."
+              style={{ marginBottom: spacing.md }}
+            />
+          ) : null}
+
           {/* Quick Actions */}
           <SectionHeader title="Quick Actions" />
           <View style={styles.quickGrid}>

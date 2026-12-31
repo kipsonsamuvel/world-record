@@ -1,32 +1,37 @@
 export const colors = {
-  // Primary Navy & Royal Blue Palette
-  navy950: '#0A1628',
-  navy900: '#0F2342',
-  navy800: '#16325C',
-  navy700: '#1E4073',
-  royal700: '#1E40AF',
-  royal600: '#1D4ED8',
-  royal500: '#2563EB',
-  royal400: '#3B82F6',
+  // Primary Brand Palette (User-specified)
+  navy: '#142B4A',
+  navy950: '#0E2038',
+  navy900: '#142B4A',
+  navy800: '#1B3A63',
+  navy700: '#244A7C',
+
+  royal: '#2563EB',
+  royal700: '#1D4ED8',
+  royal600: '#2563EB',
+  royal500: '#3B82F6',
+  royal400: '#60A5FA',
+
+  // Light Blue Tints
   sky300: '#93C5FD',
   sky200: '#BFDBFE',
   sky100: '#DBEAFE',
-  ice50: '#F0F6FF',
-  canvas: '#F4F7FC',
+  ice50: '#EFF6FF',
+  canvas: '#F4F8FD',
 
-  // Neutrals
+  // Neutrals (WCAG AA+ contrast tuned)
   white: '#FFFFFF',
   slate900: '#0F172A',
   slate800: '#1E293B',
   slate700: '#334155',
   slate600: '#475569',
-  slate500: '#64748B',
-  slate400: '#94A3B8',
+  slate500: '#5B6B82',
+  slate400: '#8A99AE',
   slate300: '#CBD5E1',
-  slate200: '#E2E8F0',
-  slate100: '#F1F5F9',
+  slate200: '#DCE5F2',
+  slate100: '#F1F5FA',
 
-  // Semantic
+  // Semantic Status
   success: '#059669',
   successLight: '#D1FAE5',
   successText: '#065F46',
@@ -39,9 +44,16 @@ export const colors = {
   info: '#0284C7',
   infoLight: '#E0F2FE',
   infoText: '#075985',
+
+  // Surfaces & Borders
+  borderLight: '#E2ECFA',
+  borderFocus: '#2563EB',
+  overlayDark: 'rgba(14, 32, 56, 0.55)',
 } as const;
 
+/** 4pt/8pt consistent spacing rhythm */
 export const spacing = {
+  xxs: 2,
   xs: 4,
   sm: 8,
   md: 12,
@@ -49,56 +61,79 @@ export const spacing = {
   xl: 20,
   xxl: 24,
   xxxl: 32,
+  huge: 40,
 } as const;
 
+/** Accessible layout & touch target constants */
+export const layout = {
+  minTouchTarget: 48,
+  screenPadding: 16,
+  cardPadding: 16,
+  inputHeight: 50,
+  maxContentWidth: 560,
+} as const;
+
+/** Consistent rounded corners */
 export const radius = {
-  sm: 8,
-  md: 12,
-  lg: 16,
-  xl: 20,
-  xxl: 26,
+  xs: 6,
+  sm: 10,
+  md: 14,
+  lg: 18,
+  xl: 22,
+  xxl: 28,
   pill: 999,
 } as const;
 
+/** Soft Navy-tinted elevation shadows (Android + iOS) */
 export const shadows = {
+  none: {
+    shadowColor: 'transparent',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0,
+    shadowRadius: 0,
+    elevation: 0,
+  },
+  soft: {
+    shadowColor: '#2563EB',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 2,
+  },
   card: {
-    shadowColor: '#0F2342',
+    shadowColor: '#142B4A',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.07,
-    shadowRadius: 12,
+    shadowRadius: 14,
     elevation: 3,
   },
   elevated: {
-    shadowColor: '#0A1628',
+    shadowColor: '#142B4A',
     shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.14,
-    shadowRadius: 18,
-    elevation: 6,
-  },
-  soft: {
-    shadowColor: '#1D4ED8',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 6,
-    elevation: 2,
+    shadowOpacity: 0.15,
+    shadowRadius: 20,
+    elevation: 7,
   },
 } as const;
 
+/** Consistent Typography Hierarchy */
 export const typography = {
-  display: { fontSize: 28, fontWeight: '800' as const, letterSpacing: -0.5 },
-  h1: { fontSize: 24, fontWeight: '800' as const, letterSpacing: -0.4 },
-  h2: { fontSize: 20, fontWeight: '700' as const, letterSpacing: -0.2 },
-  h3: { fontSize: 17, fontWeight: '700' as const },
-  title: { fontSize: 15, fontWeight: '700' as const },
-  body: { fontSize: 14, fontWeight: '400' as const, lineHeight: 21 },
-  bodyMedium: { fontSize: 14, fontWeight: '500' as const, lineHeight: 20 },
-  caption: { fontSize: 12, fontWeight: '500' as const, lineHeight: 17 },
-  micro: { fontSize: 11, fontWeight: '600' as const, letterSpacing: 0.3 },
+  display: { fontSize: 30, fontWeight: '800' as const, lineHeight: 36, letterSpacing: -0.6 },
+  h1: { fontSize: 24, fontWeight: '800' as const, lineHeight: 31, letterSpacing: -0.4 },
+  h2: { fontSize: 20, fontWeight: '700' as const, lineHeight: 27, letterSpacing: -0.25 },
+  h3: { fontSize: 17, fontWeight: '700' as const, lineHeight: 24, letterSpacing: -0.1 },
+  title: { fontSize: 15, fontWeight: '700' as const, lineHeight: 21 },
+  body: { fontSize: 14.5, fontWeight: '400' as const, lineHeight: 22 },
+  bodyMedium: { fontSize: 14.5, fontWeight: '500' as const, lineHeight: 21 },
+  button: { fontSize: 15, fontWeight: '700' as const, letterSpacing: 0.15 },
+  caption: { fontSize: 12.5, fontWeight: '500' as const, lineHeight: 18 },
+  micro: { fontSize: 11, fontWeight: '700' as const, letterSpacing: 0.5 },
 } as const;
 
 export const gradients = {
-  navyHero: ['#0A1628', '#14305B', '#1D4ED8'] as const,
-  royalCard: ['#1D4ED8', '#2563EB', '#3B82F6'] as const,
-  deepNavy: ['#0A1628', '#16325C'] as const,
+  navyHero: ['#142B4A', '#1B3A63', '#2563EB'] as const,
+  royalCard: ['#2563EB', '#3B82F6'] as const,
+  deepNavy: ['#142B4A', '#1E3F6B'] as const,
   lightSky: ['#EFF6FF', '#DBEAFE'] as const,
+  softSurface: ['#FFFFFF', '#F4F8FD'] as const,
 };

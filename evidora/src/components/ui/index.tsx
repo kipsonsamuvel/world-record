@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   ActivityIndicator,
   StyleProp,
@@ -12,18 +12,20 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { colors, gradients, radius, shadows, spacing, typography } from '../../theme/theme';
+import { colors, gradients, layout, radius, shadows, spacing, typography } from '../../theme/theme';
 
 /* ── AppButton ─────────────────────────────────────────────────────────── */
-interface AppButtonProps {
+export interface AppButtonProps {
   title: string;
   onPress: () => void;
   variant?: 'primary' | 'navy' | 'secondary' | 'outline' | 'danger' | 'ghost';
   icon?: keyof typeof Ionicons.glyphMap;
+  rightIcon?: keyof typeof Ionicons.glyphMap;
   loading?: boolean;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
   size?: 'sm' | 'md' | 'lg';
+  accessibilityLabel?: string;
 }
 
 export const AppButton: React.FC<AppButtonProps> = ({
@@ -31,51 +33,40 @@ export const AppButton: React.FC<AppButtonProps> = ({
   onPress,
   variant = 'primary',
   icon,
+  rightIcon,
   loading = false,
   disabled = false,
   style,
   size = 'md',
+  accessibilityLabel,
 }) => {
   const isDisabled = disabled || loading;
-  const padV = size === 'sm' ? 9 : size === 'lg' ? 16 : 13;
+  const minHeight = size === 'sm' ? 40 : size === 'lg' ? 54 : layout.minTouchTarget;
   const fontSize = size === 'sm' ? 13 : size === 'lg' ? 16 : 15;
+  const iconSize = size === 'sm' ? 16 : 19;
+
+  const fgColor =
+    variant === 'outline' || variant === 'ghost'
+      ? colors.royal
+      : variant === 'secondary'
+      ? colors.navy
+      : colors.white;
 
   const content = (
-    <View style={[styles.btnInner, { paddingVertical: padV }]}>
+    <View style={[styles.btnInner, { minHeight, paddingHorizontal: size === 'sm' ? 14 : spacing.lg }]}>
       {loading ? (
-        <ActivityIndicator
-          size="small"
-          color={variant === 'outline' || variant === 'secondary' || variant === 'ghost' ? colors.royal600 : colors.white}
-        />
+        <ActivityIndicator size="small" color={fgColor} />
       ) : (
         <>
           {icon ? (
-            <Ionicons
-              name={icon}
-              size={size === 'sm' ? 16 : 18}
-              color={
-                variant === 'outline' || variant === 'ghost'
-                  ? colors.royal600
-                  : variant === 'secondary'
-                  ? colors.navy900
-                  : colors.white
-              }
-              style={{ marginRight: 7 }}
-            />
+            <Ionicons name={icon} size={iconSize} color={fgColor} style={{ marginRight: 8 }} />
           ) : null}
-          <Text
-            style={[
-              styles.btnText,
-              { fontSize },
-              variant === 'outline' || variant === 'ghost'
-                ? { color: colors.royal600 }
-                : variant === 'secondary'
-                ? { color: colors.navy900 }
-                : { color: colors.white },
-            ]}
-          >
+          <Text style={[styles.btnText, { fontSize, color: fgColor }]} numberOfLines={1}>
             {title}
           </Text>
+          {rightIcon ? (
+            <Ionicons name={rightIcon} size={iconSize - 1} color={fgColor} style={{ marginLeft: 7 }} />
+          ) : null}
         </>
       )}
     </View>
@@ -84,10 +75,13 @@ export const AppButton: React.FC<AppButtonProps> = ({
   if (variant === 'primary' || variant === 'navy') {
     return (
       <TouchableOpacity
-        activeOpacity={0.85}
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel ?? title}
+        accessibilityState={{ disabled: isDisabled, busy: loading }}
+        activeOpacity={0.86}
         onPress={onPress}
         disabled={isDisabled}
-        style={[isDisabled && { opacity: 0.6 }, style]}
+        style={[isDisabled && { opacity: 0.58 }, style]}
       >
         <LinearGradient
           colors={variant === 'navy' ? gradients.deepNavy : gradients.royalCard}
@@ -103,16 +97,19 @@ export const AppButton: React.FC<AppButtonProps> = ({
 
   return (
     <TouchableOpacity
-      activeOpacity={0.8}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? title}
+      accessibilityState={{ disabled: isDisabled, busy: loading }}
+      activeOpacity={0.82}
       onPress={onPress}
       disabled={isDisabled}
       style={[
         styles.btnBase,
-        variant === 'secondary' && { backgroundColor: colors.sky100 },
+        variant === 'secondary' && { backgroundColor: colors.sky100, borderWidth: 1, borderColor: colors.sky200 },
         variant === 'outline' && {
           backgroundColor: colors.white,
           borderWidth: 1.5,
-          borderColor: colors.royal600,
+          borderColor: colors.royal,
         },
         variant === 'danger' && { backgroundColor: colors.danger },
         variant === 'ghost' && { backgroundColor: 'transparent' },
@@ -126,18 +123,38 @@ export const AppButton: React.FC<AppButtonProps> = ({
 };
 
 /* ── AppCard ───────────────────────────────────────────────────────────── */
-interface AppCardProps {
+export interface AppCardProps {
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
   onPress?: () => void;
   elevated?: boolean;
+  accentColor?: string;
+  accessibilityLabel?: string;
 }
 
-export const AppCard: React.FC<AppCardProps> = ({ children, style, onPress, elevated = false }) => {
-  const cardStyle = [styles.card, elevated ? shadows.elevated : shadows.card, style];
+export const AppCard: React.FC<AppCardProps> = ({
+  children,
+  style,
+  onPress,
+  elevated = false,
+  accentColor,
+  accessibilityLabel,
+}) => {
+  const cardStyle = [
+    styles.card,
+    elevated ? shadows.elevated : shadows.card,
+    accentColor ? { borderLeftWidth: 4, borderLeftColor: accentColor } : null,
+    style,
+  ];
   if (onPress) {
     return (
-      <TouchableOpacity activeOpacity={0.88} onPress={onPress} style={cardStyle}>
+      <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        activeOpacity={0.88}
+        onPress={onPress}
+        style={cardStyle}
+      >
         {children}
       </TouchableOpacity>
     );
@@ -146,9 +163,10 @@ export const AppCard: React.FC<AppCardProps> = ({ children, style, onPress, elev
 };
 
 /* ── AppInput ──────────────────────────────────────────────────────────── */
-interface AppInputProps extends TextInputProps {
+export interface AppInputProps extends TextInputProps {
   label: string;
   error?: string;
+  helperText?: string;
   icon?: keyof typeof Ionicons.glyphMap;
   rightElement?: React.ReactNode;
   containerStyle?: StyleProp<ViewStyle>;
@@ -158,14 +176,19 @@ interface AppInputProps extends TextInputProps {
 export const AppInput: React.FC<AppInputProps> = ({
   label,
   error,
+  helperText,
   icon,
   rightElement,
   containerStyle,
   required,
   multiline,
   style,
+  onFocus,
+  onBlur,
   ...rest
 }) => {
+  const [focused, setFocused] = useState(false);
+
   return (
     <View style={[styles.inputWrap, containerStyle]}>
       <Text style={styles.inputLabel}>
@@ -176,29 +199,81 @@ export const AppInput: React.FC<AppInputProps> = ({
         style={[
           styles.inputBox,
           multiline && { alignItems: 'flex-start', paddingVertical: 10 },
+          focused && !error ? styles.inputFocused : null,
           error ? styles.inputError : null,
         ]}
       >
         {icon ? (
           <Ionicons
             name={icon}
-            size={18}
-            color={error ? colors.danger : colors.slate400}
-            style={{ marginRight: 9, marginTop: multiline ? 2 : 0 }}
+            size={19}
+            color={error ? colors.danger : focused ? colors.royal : colors.slate400}
+            style={{ marginRight: 10, marginTop: multiline ? 2 : 0 }}
           />
         ) : null}
         <TextInput
+          accessibilityLabel={label}
           placeholderTextColor={colors.slate400}
           multiline={multiline}
-          style={[styles.input, multiline && { minHeight: 84, textAlignVertical: 'top' }, style]}
+          onFocus={(e) => {
+            setFocused(true);
+            onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setFocused(false);
+            onBlur?.(e);
+          }}
+          style={[styles.input, multiline && { minHeight: 88, textAlignVertical: 'top' }, style]}
           {...rest}
         />
         {rightElement}
       </View>
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+      {error ? (
+        <View style={styles.errorRow}>
+          <Ionicons name="alert-circle" size={13} color={colors.danger} />
+          <Text style={styles.errorText}>{error}</Text>
+        </View>
+      ) : helperText ? (
+        <Text style={styles.helperText}>{helperText}</Text>
+      ) : null}
     </View>
   );
 };
+
+/* ── IconBadge ─────────────────────────────────────────────────────────── */
+export const IconBadge: React.FC<{
+  icon: keyof typeof Ionicons.glyphMap;
+  color?: string;
+  bg?: string;
+  size?: number;
+  iconSize?: number;
+  rounded?: 'md' | 'lg' | 'full';
+  style?: StyleProp<ViewStyle>;
+}> = ({
+  icon,
+  color = colors.royal,
+  bg = colors.sky100,
+  size = 44,
+  iconSize = 22,
+  rounded = 'lg',
+  style,
+}) => (
+  <View
+    style={[
+      {
+        width: size,
+        height: size,
+        borderRadius: rounded === 'full' ? size / 2 : rounded === 'md' ? radius.sm : radius.md,
+        backgroundColor: bg,
+        alignItems: 'center',
+        justifyContent: 'center',
+      },
+      style,
+    ]}
+  >
+    <Ionicons name={icon} size={iconSize} color={color} />
+  </View>
+);
 
 /* ── Badge ─────────────────────────────────────────────────────────────── */
 export type BadgeTone = 'blue' | 'navy' | 'green' | 'amber' | 'red' | 'slate';
@@ -211,7 +286,7 @@ export const Badge: React.FC<{
 }> = ({ label, tone = 'blue', icon, style }) => {
   const map: Record<BadgeTone, { bg: string; fg: string }> = {
     blue: { bg: colors.sky100, fg: colors.royal700 },
-    navy: { bg: colors.navy900, fg: colors.white },
+    navy: { bg: colors.navy, fg: colors.white },
     green: { bg: colors.successLight, fg: colors.successText },
     amber: { bg: colors.warningLight, fg: colors.warningText },
     red: { bg: colors.dangerLight, fg: colors.dangerText },
@@ -235,17 +310,88 @@ export const Chip: React.FC<{
   style?: StyleProp<ViewStyle>;
 }> = ({ label, active, onPress, style }) => (
   <TouchableOpacity
-    activeOpacity={0.8}
+    accessibilityRole="button"
+    accessibilityState={{ selected: active }}
+    activeOpacity={0.82}
     onPress={onPress}
-    style={[
-      styles.chip,
-      active ? styles.chipActive : styles.chipInactive,
-      style,
-    ]}
+    style={[styles.chip, active ? styles.chipActive : styles.chipInactive, style]}
   >
-    <Text style={[styles.chipText, active ? { color: colors.white } : { color: colors.slate700 }]}>
+    <Text style={[styles.chipText, active ? { color: colors.white } : { color: colors.navy }]}>
       {label}
     </Text>
+  </TouchableOpacity>
+);
+
+/* ── InfoCallout (Beginner-friendly tip / alert banner) ────────────────── */
+export const InfoCallout: React.FC<{
+  title: string;
+  body: string;
+  tone?: 'info' | 'tip' | 'warning' | 'danger';
+  icon?: keyof typeof Ionicons.glyphMap;
+  style?: StyleProp<ViewStyle>;
+}> = ({ title, body, tone = 'info', icon, style }) => {
+  const palette = {
+    info: { bg: colors.ice50, border: colors.sky200, accent: colors.royal, fg: colors.navy, ic: 'information-circle' as const },
+    tip: { bg: colors.sky100, border: colors.sky300, accent: colors.navy, fg: colors.navy, ic: 'bulb' as const },
+    warning: { bg: colors.warningLight, border: '#FDE68A', accent: colors.warning, fg: colors.warningText, ic: 'alert-circle' as const },
+    danger: { bg: '#FFF5F5', border: '#FECACA', accent: colors.danger, fg: colors.dangerText, ic: 'warning' as const },
+  }[tone];
+
+  return (
+    <View
+      style={[
+        styles.callout,
+        { backgroundColor: palette.bg, borderColor: palette.border, borderLeftColor: palette.accent },
+        style,
+      ]}
+    >
+      <Ionicons name={icon ?? palette.ic} size={20} color={palette.accent} style={{ marginTop: 1 }} />
+      <View style={{ flex: 1 }}>
+        <Text style={[styles.calloutTitle, { color: palette.fg }]}>{title}</Text>
+        <Text style={[styles.calloutBody, { color: palette.fg }]}>{body}</Text>
+      </View>
+    </View>
+  );
+};
+
+/* ── ListTile (Clean accessible navigation/settings row) ───────────────── */
+export const ListTile: React.FC<{
+  icon: keyof typeof Ionicons.glyphMap;
+  title: string;
+  subtitle?: string;
+  badgeText?: string;
+  onPress: () => void;
+  iconBg?: string;
+  iconColor?: string;
+  showDivider?: boolean;
+}> = ({
+  icon,
+  title,
+  subtitle,
+  badgeText,
+  onPress,
+  iconBg = colors.sky100,
+  iconColor = colors.royal,
+  showDivider = true,
+}) => (
+  <TouchableOpacity
+    accessibilityRole="button"
+    accessibilityLabel={subtitle ? `${title}, ${subtitle}` : title}
+    activeOpacity={0.76}
+    onPress={onPress}
+    style={[styles.listTile, showDivider && styles.listTileBorder]}
+  >
+    <IconBadge icon={icon} bg={iconBg} color={iconColor} size={40} iconSize={20} rounded="md" />
+    <View style={{ flex: 1 }}>
+      <Text style={styles.listTitle}>{title}</Text>
+      {subtitle ? (
+        <Text style={styles.listSub} numberOfLines={1}>
+          {subtitle}
+        </Text>
+      ) : null}
+    </View>
+    {badgeText ? <Badge label={badgeText} tone="blue" style={{ marginRight: 6 }} /> : null}
+    <Ionicons name="chevron-forward" size={18} color={colors.slate400} />
   </TouchableOpacity>
 );
 
@@ -257,9 +403,16 @@ export const SectionHeader: React.FC<{
   style?: StyleProp<ViewStyle>;
 }> = ({ title, actionLabel, onAction, style }) => (
   <View style={[styles.sectionHeader, style]}>
-    <Text style={styles.sectionTitle}>{title}</Text>
+    <Text accessibilityRole="header" style={styles.sectionTitle}>
+      {title}
+    </Text>
     {actionLabel && onAction ? (
-      <TouchableOpacity onPress={onAction} hitSlop={8}>
+      <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityLabel={`${actionLabel} ${title}`}
+        onPress={onAction}
+        hitSlop={10}
+      >
         <Text style={styles.sectionAction}>{actionLabel}</Text>
       </TouchableOpacity>
     ) : null}
@@ -275,18 +428,16 @@ export const EmptyState: React.FC<{
   onAction?: () => void;
 }> = ({ icon, title, subtitle, actionLabel, onAction }) => (
   <View style={styles.emptyWrap}>
-    <View style={styles.emptyIcon}>
-      <Ionicons name={icon} size={32} color={colors.royal600} />
-    </View>
+    <IconBadge icon={icon} size={68} iconSize={32} rounded="full" bg={colors.sky100} color={colors.royal} />
     <Text style={styles.emptyTitle}>{title}</Text>
     <Text style={styles.emptySub}>{subtitle}</Text>
     {actionLabel && onAction ? (
-      <AppButton title={actionLabel} onPress={onAction} size="sm" style={{ marginTop: 14 }} />
+      <AppButton title={actionLabel} onPress={onAction} size="md" style={{ marginTop: 16 }} />
     ) : null}
   </View>
 );
 
-/* ── ScreenHeader (Navy Gradient Top Bar) ──────────────────────────────── */
+/* ── ScreenHeader (Navy #142B4A Gradient Top Bar) ──────────────────────── */
 export const ScreenHeader: React.FC<{
   title: string;
   subtitle?: string;
@@ -296,12 +447,18 @@ export const ScreenHeader: React.FC<{
   <LinearGradient colors={gradients.deepNavy} style={styles.headerGrad}>
     <View style={styles.headerRow}>
       {onBack ? (
-        <TouchableOpacity onPress={onBack} style={styles.backBtn} hitSlop={8}>
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
+          onPress={onBack}
+          style={styles.backBtn}
+          hitSlop={8}
+        >
           <Ionicons name="arrow-back" size={22} color={colors.white} />
         </TouchableOpacity>
       ) : null}
       <View style={{ flex: 1 }}>
-        <Text style={styles.headerTitle} numberOfLines={1}>
+        <Text accessibilityRole="header" style={styles.headerTitle} numberOfLines={1}>
           {title}
         </Text>
         {subtitle ? (
@@ -324,37 +481,44 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: spacing.lg,
   },
   btnText: {
-    fontWeight: '700',
-    letterSpacing: 0.1,
+    ...typography.button,
   },
   card: {
     backgroundColor: colors.white,
     borderRadius: radius.lg,
-    padding: spacing.lg,
+    padding: layout.cardPadding,
     borderWidth: 1,
-    borderColor: '#E8EFFA',
+    borderColor: colors.borderLight,
   },
   inputWrap: {
     marginBottom: spacing.md,
   },
   inputLabel: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: colors.navy900,
+    fontSize: 13.5,
+    fontWeight: '700',
+    color: colors.navy,
     marginBottom: 6,
   },
   inputBox: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.white,
-    borderWidth: 1.2,
+    borderWidth: 1.4,
     borderColor: colors.slate200,
     borderRadius: radius.md,
-    paddingHorizontal: 13,
-    minHeight: 48,
+    paddingHorizontal: 14,
+    minHeight: layout.inputHeight,
+  },
+  inputFocused: {
+    borderColor: colors.royal,
+    backgroundColor: '#FAFCFF',
+    shadowColor: colors.royal,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.12,
+    shadowRadius: 6,
+    elevation: 2,
   },
   inputError: {
     borderColor: colors.danger,
@@ -362,21 +526,31 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
-    fontSize: 14,
+    fontSize: 14.5,
     color: colors.slate900,
-    paddingVertical: 10,
+    paddingVertical: 11,
+  },
+  errorRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 5,
   },
   errorText: {
     color: colors.danger,
     fontSize: 12,
-    marginTop: 4,
-    fontWeight: '500',
+    fontWeight: '600',
+  },
+  helperText: {
+    color: colors.slate500,
+    fontSize: 12,
+    marginTop: 5,
   },
   badge: {
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
-    paddingHorizontal: 9,
+    paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: radius.pill,
   },
@@ -386,15 +560,17 @@ const styles = StyleSheet.create({
     textTransform: 'capitalize',
   },
   chip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    paddingHorizontal: 15,
+    paddingVertical: 9,
     borderRadius: radius.pill,
-    borderWidth: 1,
+    borderWidth: 1.2,
     marginRight: 8,
+    minHeight: 36,
+    justifyContent: 'center',
   },
   chipActive: {
-    backgroundColor: colors.royal600,
-    borderColor: colors.royal600,
+    backgroundColor: colors.royal,
+    borderColor: colors.royal,
   },
   chipInactive: {
     backgroundColor: colors.white,
@@ -402,7 +578,47 @@ const styles = StyleSheet.create({
   },
   chipText: {
     fontSize: 12.5,
-    fontWeight: '600',
+    fontWeight: '700',
+  },
+  callout: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 11,
+    padding: spacing.md,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderLeftWidth: 4,
+  },
+  calloutTitle: {
+    fontSize: 13,
+    fontWeight: '800',
+    marginBottom: 2,
+  },
+  calloutBody: {
+    fontSize: 12.5,
+    lineHeight: 18,
+    opacity: 0.92,
+  },
+  listTile: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: 58,
+    paddingVertical: 11,
+  },
+  listTileBorder: {
+    borderBottomWidth: 1,
+    borderBottomColor: colors.slate100,
+  },
+  listTitle: {
+    fontSize: 14.5,
+    fontWeight: '700',
+    color: colors.navy,
+  },
+  listSub: {
+    fontSize: 12.5,
+    color: colors.slate500,
+    marginTop: 1,
   },
   sectionHeader: {
     flexDirection: 'row',
@@ -412,12 +628,12 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     ...typography.h3,
-    color: colors.navy950,
+    color: colors.navy,
   },
   sectionAction: {
-    fontSize: 13,
+    fontSize: 13.5,
     fontWeight: '700',
-    color: colors.royal600,
+    color: colors.royal,
   },
   emptyWrap: {
     alignItems: 'center',
@@ -425,27 +641,20 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xxxl,
     paddingHorizontal: spacing.xl,
   },
-  emptyIcon: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: colors.sky100,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.md,
-  },
   emptyTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: colors.navy950,
+    ...typography.h3,
+    color: colors.navy,
+    marginTop: spacing.md,
     marginBottom: 4,
     textAlign: 'center',
   },
   emptySub: {
-    fontSize: 13,
+    ...typography.caption,
+    fontSize: 13.5,
     color: colors.slate500,
     textAlign: 'center',
-    lineHeight: 19,
+    lineHeight: 20,
+    maxWidth: 300,
   },
   headerGrad: {
     paddingHorizontal: spacing.lg,
@@ -459,10 +668,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   backBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: 'rgba(255,255,255,0.14)',
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255,255,255,0.16)',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: spacing.md,
@@ -471,6 +680,7 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: '800',
     color: colors.white,
+    letterSpacing: -0.2,
   },
   headerSub: {
     fontSize: 12.5,

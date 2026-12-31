@@ -5,7 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { CompositeNavigationProp, useNavigation } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { AppCard, Badge, Chip, ScreenHeader, SectionHeader } from '../../components/ui';
+import { AppCard, Badge, Chip, InfoCallout, ScreenHeader, SectionHeader } from '../../components/ui';
 import { FRAUD_MODULES } from '../../constants/fraudModules';
 import { useAppData } from '../../context/AppContext';
 import { colors, radius, spacing } from '../../theme/theme';
@@ -92,6 +92,13 @@ export const LearnHubScreen: React.FC = () => {
       />
 
       <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: spacing.xxxl }}>
+        <InfoCallout
+          tone="tip"
+          title="Beginner Learning Path"
+          body="Start with Legal Rights and the UPI & Payment Scams module, then practice spotting traps inside Interactive Labs."
+          style={{ marginBottom: spacing.lg }}
+        />
+
         <View style={styles.hubGrid}>
           {hubs.map((h) => (
             <TouchableOpacity
