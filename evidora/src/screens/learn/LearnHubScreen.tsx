@@ -74,6 +74,14 @@ export const LearnHubScreen: React.FC = () => {
       color: colors.danger,
       onPress: () => navigation.navigate('ReportingGuide'),
     },
+    {
+      title: 'Achievements',
+      sub: 'Badges & certificates',
+      icon: 'ribbon-outline',
+      bg: '#FEF3C7',
+      color: '#D97706',
+      onPress: () => navigation.navigate('Achievements'),
+    },
   ];
 
   return (
