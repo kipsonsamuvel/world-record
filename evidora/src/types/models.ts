@@ -132,6 +132,12 @@ export interface FraudModule {
   legalTip: string;
 }
 
+export interface OfficialSourceLink {
+  label: string;
+  url: string;
+  description?: string;
+}
+
 export interface LegalRight {
   id: string;
   category: string;
@@ -142,6 +148,8 @@ export interface LegalRight {
   summary: string;
   yourRights: string[];
   actionSteps: string[];
+  importantNotice: string;
+  sources: OfficialSourceLink[];
 }
 
 export interface PreservationStep {

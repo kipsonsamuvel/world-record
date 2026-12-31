@@ -464,7 +464,7 @@ export const DashboardScreen: React.FC = () => {
           {/* Know Your Rights */}
           <SectionHeader
             title="Know Your Rights"
-            actionLabel="All 6 Rights"
+            actionLabel={`All ${LEGAL_RIGHTS.length} Rights`}
             onAction={() => navigation.navigate('LegalRights')}
             style={{ marginTop: spacing.xl }}
           />

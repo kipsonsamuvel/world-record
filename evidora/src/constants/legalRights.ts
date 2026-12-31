@@ -1,126 +1,216 @@
-import { LegalRight } from '../types/models';
+import { LegalRight, OfficialSourceLink } from '../types/models';
+
+export const LEGAL_DISCLAIMER =
+  'EVIDORA provides legal education and awareness information in simple language to help users understand their rights and organize evidence. It does NOT constitute professional legal advice, legal representation, or an attorney-client relationship. Laws and procedures may evolve — please consult a qualified advocate, District Legal Services Authority (DLSA), or the concerned official authority for advice on your specific case.';
+
+export const OFFICIAL_INDIAN_HELPLINES = [
+  { label: 'National Cyber Financial Fraud Helpline', value: '1930', note: '24x7 • First 2 hours (Golden Hour)' },
+  { label: 'National Consumer Helpline (NCH)', value: '1915', note: 'Pre-litigation consumer grievances' },
+  { label: 'RBI Banking Ombudsman Helpline', value: '14440', note: 'Banking & unauthorized debit queries' },
+] as const;
+
+export const OFFICIAL_INDIAN_PORTALS: OfficialSourceLink[] = [
+  { label: 'National Cyber Crime Reporting Portal', url: 'https://cybercrime.gov.in', description: 'Report online & financial cybercrime' },
+  { label: 'RBI Complaint Management System (CMS)', url: 'https://cms.rbi.org.in', description: 'Escalate unresolved bank disputes' },
+  { label: 'Sanchar Saathi & Chakshu (DoT)', url: 'https://www.sancharsaathi.gov.in', description: 'Report fraud calls, SMS & lost SIMs' },
+  { label: 'National Consumer Helpline', url: 'https://consumerhelpline.gov.in', description: 'Online consumer grievance filing' },
+  { label: 'e-Jagriti Consumer Commission Portal', url: 'https://e-jagriti.gov.in', description: 'E-file cases with Consumer Commissions' },
+  { label: 'CERT-In (Cyber Security Advisories)', url: 'https://www.cert-in.org.in', description: 'National cybersecurity alerts & guidance' },
+  { label: 'India Code (Central Acts Repository)', url: 'https://www.indiacode.nic.in', description: 'Official texts of Indian laws & acts' },
+];
 
 export const LEGAL_RIGHTS: LegalRight[] = [
   {
     id: 'right-golden-hour',
-    category: 'Emergency Protocol',
-    title: 'The Golden Hour Response Right',
-    legalBasis: 'National Cyber Crime Reporting System (1930 & cybercrime.gov.in)',
+    category: 'Cybercrime Awareness',
+    title: 'Golden Hour Cyber Fraud Reporting (1930)',
+    legalBasis: 'Citizen Financial Cyber Fraud Reporting & Management System (MHA)',
     icon: 'timer-outline',
     urgencyLevel: 'critical',
     summary:
-      'Acting within the first 2 hours of an online financial fraud enables law enforcement and banks to trace and freeze stolen money before scammers withdraw or launder it.',
+      'Reporting online money theft inside the first 2 hours ("Golden Hour") helps police and participating banks trace and place temporary holds on stolen funds before scammers withdraw them.',
     yourRights: [
-      'You have the right to immediate financial fraud reporting through helpline 1930 without visiting a station first.',
-      'Banks and payment wallets participating in the Citizen Financial Cyber Fraud Reporting System can place temporary holds on disputed beneficiary accounts.',
-      'You must receive an official acknowledgement complaint number to track your case.',
+      'You can report online financial fraud immediately by dialing 1930 without visiting a police station first.',
+      'You can submit cybercrime complaints online anytime at cybercrime.gov.in and track case status.',
+      'You are entitled to receive an official Complaint Acknowledgement Number for follow-up.',
     ],
     actionSteps: [
-      'Stop all communication with the suspect and do not transfer any additional "recovery" fee.',
-      'Call 1930 immediately or submit a complaint online with exact UTR, amount, timestamp, and beneficiary account.',
-      'Simultaneously call your bank’s 24x7 fraud line to freeze compromised cards, UPI, or net banking.',
-      'Generate your EVIDORA PDF Evidence Dossier to attach clean, organized records to the complaint.',
+      'Stop all contact with the suspect and never pay any "recovery" or "clearance" fee.',
+      'Call 1930 right away with exact amount lost, date/time, bank/UPI name, and 12-digit UTR number.',
+      'Submit supporting screenshots and bank statements online on cybercrime.gov.in.',
+      'Export your EVIDORA PDF Evidence Dossier to keep all facts neatly organized.',
+    ],
+    importantNotice:
+      'Do NOT trust private "cyber recovery agents" on social media claiming they can hack back stolen money for a fee — these are secondary scams.',
+    sources: [
+      { label: 'cybercrime.gov.in — Official Reporting Portal', url: 'https://cybercrime.gov.in' },
+      { label: 'CERT-In — National Cyber Security Agency', url: 'https://www.cert-in.org.in' },
     ],
   },
   {
     id: 'right-banking-liability',
-    category: 'Banking Rights',
-    title: 'Limited Customer Liability for Unauthorized Fraud',
-    legalBasis: 'RBI Circular on Customer Protection — Limiting Liability (DBR.No.Leg.BC.78)',
+    category: 'Financial Fraud',
+    title: 'Limited Customer Liability for Unauthorized Banking Fraud',
+    legalBasis: 'RBI Circular on Customer Protection — Limiting Liability & Integrated Ombudsman Scheme',
     icon: 'card-outline',
     urgencyLevel: 'critical',
     summary:
-      'Regulatory banking rules cap or eliminate customer liability for unauthorized electronic transactions when reported promptly and accurately.',
+      'Reserve Bank of India (RBI) rules protect customers from bearing full losses on eligible unauthorized electronic bank or card transactions when reported promptly.',
     yourRights: [
-      'Zero liability if fraud results from contributory negligence/deficiency by the bank OR a third-party breach reported within 3 working days.',
-      'Limited liability applies for third-party breaches reported between 4 and 7 working days (capped by account type).',
-      'Banks must credit provisional/resolved amounts within regulatory timelines (typically 10 working days for eligible shadow reversals) and resolve complaints within 90 days.',
-      'Banks cannot refuse to accept a written fraud dispute complaint or deny an acknowledgement receipt.',
+      'Zero liability may apply when fraud happens due to bank negligence OR a third-party breach reported within 3 working days.',
+      'For third-party breaches reported between 4 and 7 working days, liability is capped according to account type under RBI rules.',
+      'Banks must acknowledge written fraud dispute complaints and resolve eligible cases within regulatory timelines.',
+      'If a bank fails to resolve your grievance satisfactorily within 30 days, you can escalate free of cost to the RBI Ombudsman.',
     ],
     actionSteps: [
-      'Submit a written dispute to your branch and official grievance email quoting the transaction reference.',
-      'Keep timestamped proof of when you first notified the bank (SMS, call log, email acknowledgement).',
-      'Escalate to the Banking Ombudsman (RBI Integrated Ombudsman Scheme) if unresolved after 30 days.',
+      'Call your bank’s 24x7 fraud desk immediately to block compromised cards, UPI, or net banking.',
+      'Send a written dispute email citing the exact UTR/transaction ID and save the acknowledgement receipt.',
+      'Keep proof of the exact date and time you first notified the bank.',
+      'Escalate unresolved disputes on cms.rbi.org.in or call RBI helpline 14440.',
     ],
-  },
-  {
-    id: 'right-electronic-evidence',
-    category: 'Evidence Law',
-    title: 'Right to Present Electronic Evidence',
-    legalBasis: 'Bharatiya Sakshya Adhiniyam, 2023 (Section 63) & IT Act, 2000',
-    icon: 'document-lock-outline',
-    urgencyLevel: 'high',
-    summary:
-      'Screenshots, SMS messages, emails, call logs, bank statements, and audio recordings are legally recognizable electronic records when preserved accurately without tampering.',
-    yourRights: [
-      'You can submit digital evidence alongside a police FIR, cyber complaint, or consumer claim.',
-      'Unmodified source files, full-screen captures showing timestamps/sender details, and original device retention carry higher credibility.',
-      'Recording SHA-256 cryptographic hashes at capture time demonstrates your files were not altered afterward.',
-    ],
-    actionSteps: [
-      'Never crop out timestamps, phone numbers, sender IDs, or URL bars when taking screenshots.',
-      'Do not edit, annotate, or compress original evidence images — keep raw copies untouched.',
-      'Log each file immediately inside EVIDORA to record capture timestamp and SHA-256 integrity hash.',
-    ],
-  },
-  {
-    id: 'right-fir',
-    category: 'Reporting Rights',
-    title: 'Right to Register an FIR / Cyber Complaint',
-    legalBasis: 'Bharatiya Nagarik Suraksha Sanhita, 2023 (Zero FIR & e-FIR provisions)',
-    icon: 'megaphone-outline',
-    urgencyLevel: 'high',
-    summary:
-      'You can report cyber fraud regardless of where the scammer operates or where you currently are located, including through online portals and Zero FIR procedures.',
-    yourRights: [
-      'Police cannot refuse to register information of a cognizable offence citing territorial jurisdiction ("Zero FIR").',
-      'You are entitled to receive a free copy of the registered FIR / complaint acknowledgement.',
-      'If a station declines registration, you may escalate in writing to the Superintendent of Police (SP) or file online.',
-    ],
-    actionSteps: [
-      'Prepare a clear chronological summary listing dates, amounts, suspect handles, and transaction IDs.',
-      'Attach your exported EVIDORA PDF report along with original bank statements and screenshots.',
-      'Keep your complaint number, investigating officer name, and follow-up dates in your evidence notes.',
+    importantNotice:
+      'Notice the strict 3-working-day reporting window: delays beyond 7 working days may shift liability under the bank’s Board-approved policy. Also note that voluntarily sharing your OTP/PIN can affect liability decisions.',
+    sources: [
+      { label: 'Reserve Bank of India (rbi.org.in)', url: 'https://www.rbi.org.in' },
+      { label: 'RBI CMS Portal (cms.rbi.org.in)', url: 'https://cms.rbi.org.in' },
     ],
   },
   {
     id: 'right-consumer',
-    category: 'Consumer Law',
-    title: 'Consumer Protection Against Unfair Trade',
-    legalBasis: 'Consumer Protection Act, 2019 (E-Commerce & Unfair Trade Practices)',
-    icon: 'briefcase-outline',
+    category: 'Consumer Rights',
+    title: 'Basic Consumer Rights & E-Commerce Protection',
+    legalBasis: 'Consumer Protection Act, 2019 & E-Commerce Rules',
+    icon: 'cart-outline',
     urgencyLevel: 'standard',
     summary:
-      'When fraud involves counterfeit products, misleading ads, non-delivery, or refusal to refund, consumer protection law offers accessible dispute remedies.',
+      'If you face fake products, misleading ads, hidden charges, non-delivery, or unfair refusal to refund, Indian consumer law gives you simple and affordable remedies.',
     yourRights: [
-      'Right to be informed about product price, seller identity, return policy, and total charges before payment.',
-      'Right to seek refund, replacement, or compensation for defective goods, counterfeit items, or unfair trade practices.',
-      'Online marketplaces must display seller contact details and maintain a grievance officer who acknowledges complaints promptly.',
+      'Right to Safety — protection against hazardous or unsafe goods and services.',
+      'Right to Be Informed — clear details on price, seller identity, return policy, and expiry before paying.',
+      'Right to Choose & Be Heard — access to fair choices and a formal grievance officer on online marketplaces.',
+      'Right to Seek Redressal — claim refund, replacement, or compensation for defective goods or unfair trade practices.',
     ],
     actionSteps: [
-      'Save the product listing, advertised price, invoice, delivery label, and unboxing video.',
-      'Lodge a grievance with the platform grievance officer first and keep the ticket number.',
-      'File on the National Consumer Helpline (1915 / consumerhelpline.gov.in) or e-Daakhil if unresolved.',
+      'Save the product ad screenshot, price promise, invoice, courier slip, and continuous unboxing video.',
+      'Contact the seller/platform Grievance Officer in writing and keep your ticket number.',
+      'Register a pre-litigation complaint on the National Consumer Helpline (1915 or consumerhelpline.gov.in).',
+      'If unresolved, e-file a formal consumer case on the e-Jagriti portal (e-jagriti.gov.in).',
+    ],
+    importantNotice:
+      'Always keep proof of payment and written refund refusal. Do not discard damaged packaging or shipping labels until your dispute closes.',
+    sources: [
+      { label: 'National Consumer Helpline (consumerhelpline.gov.in)', url: 'https://consumerhelpline.gov.in' },
+      { label: 'e-Jagriti Portal (e-jagriti.gov.in)', url: 'https://e-jagriti.gov.in' },
+      { label: 'India Code — Consumer Protection Act', url: 'https://www.indiacode.nic.in' },
     ],
   },
   {
     id: 'right-privacy',
-    category: 'Privacy & Data',
-    title: 'Digital Privacy & Protection Against Harassment',
-    legalBasis: 'Digital Personal Data Protection Act, 2023 & IT Act, 2000 (Sec. 66C / 66D / 66E)',
+    category: 'Privacy',
+    title: 'Digital Privacy, Data Protection & Anti-Impersonation',
+    legalBasis: 'Digital Personal Data Protection (DPDP) Act, 2023 & IT Act, 2000 (Sec. 66C / 66D / 66E)',
     icon: 'lock-closed-outline',
     urgencyLevel: 'high',
     summary:
-      'Impersonating you online, stealing your identity, misusing your private data, or sending abusive/extortionate content are punishable offences with takedown remedies.',
+      'Your personal data, identity documents, and private images are legally protected. Stealing identities, pretending to be you online, or misusing private photos are punishable offences.',
     yourRights: [
-      'Identity theft and cheating by personation using digital resources carry criminal penalties.',
-      'Social media and intermediary platforms must respond to lawful takedown requests for impersonation or non-consensual imagery.',
-      'You have the right to withdraw consent and request erasure where unauthorized personal data is processed.',
+      'You have the right to clear notice and informed consent before organizations collect or process your personal data.',
+      'Under the DPDP Act framework, you have rights to access, correct, and request erasure of personal data where applicable, and to withdraw consent.',
+      'Identity theft (Sec. 66C), cheating by personation online (Sec. 66D), and privacy violations (Sec. 66E) are criminal offences under the IT Act, 2000.',
+      'Social media platforms must act on lawful complaints involving impersonation or non-consensual private imagery.',
     ],
     actionSteps: [
-      'Capture profile URLs, handles, threatening messages, and timestamps before reporting the account.',
-      'Use platform reporting forms to flag impersonation/extortion and save the confirmation email.',
-      'Report online harassment or morphed imagery immediately on cybercrime.gov.in.',
+      'Capture exact profile URLs, usernames, dates, and offending messages BEFORE blocking the account.',
+      'Submit an in-app impersonation/privacy report and save the confirmation email or ticket number.',
+      'Share masked ID copies watermarked with purpose and date whenever full details are not mandatory.',
+      'Report extortion, morphed images, or identity theft immediately at cybercrime.gov.in.',
+    ],
+    importantNotice:
+      'Never pay blackmailers or extortionists demanding money to delete images or chats. Paying rarely stops harassment — preserve evidence and report promptly.',
+    sources: [
+      { label: 'MeitY — Acts & Data Protection (meity.gov.in)', url: 'https://www.meity.gov.in' },
+      { label: 'India Code — IT Act & DPDP Act Texts', url: 'https://www.indiacode.nic.in' },
+      { label: 'National Cyber Crime Portal', url: 'https://cybercrime.gov.in' },
+    ],
+  },
+  {
+    id: 'right-digital-safety',
+    category: 'Digital Safety',
+    title: 'Telecom Safety, Fraud Call Reporting & CERT-In Alerts',
+    legalBasis: 'Department of Telecommunications (Sanchar Saathi / Chakshu) & CERT-In Guidelines',
+    icon: 'phone-portrait-outline',
+    urgencyLevel: 'high',
+    summary:
+      'Indian citizens have free official tools to report suspected scam calls/SMS/WhatsApp messages, check SIM cards registered under their name, and block lost or stolen phones.',
+    yourRights: [
+      'You can report suspected fraud calls, SMS, and WhatsApp messages using the Chakshu facility on Sanchar Saathi.',
+      'You can verify all mobile connections issued in your name and report unauthorized SIMs.',
+      'You can block and trace lost or stolen mobile phones through the CEIR service on Sanchar Saathi.',
+      'You can check national cybersecurity advisories on phishing, fake apps, and vulnerabilities at CERT-In.',
+    ],
+    actionSteps: [
+      'Screenshot suspicious call logs, SMS sender IDs, and WhatsApp profiles showing phone numbers.',
+      'Report suspected scam communication proactively on sancharsaathi.gov.in (Chakshu) even if no money was lost.',
+      'Check if unknown mobile numbers are registered in your name and request disconnection if unauthorized.',
+      'Keep your Android OS, banking apps, and Play Protect updated regularly.',
+    ],
+    importantNotice:
+      'Chakshu is for reporting SUSPECTED fraud communications before loss occurs. If money has ALREADY been stolen, call 1930 or file on cybercrime.gov.in immediately.',
+    sources: [
+      { label: 'Sanchar Saathi & Chakshu (sancharsaathi.gov.in)', url: 'https://www.sancharsaathi.gov.in' },
+      { label: 'CERT-In Advisories (cert-in.org.in)', url: 'https://www.cert-in.org.in' },
+    ],
+  },
+  {
+    id: 'right-electronic-evidence',
+    category: 'Cybercrime Awareness',
+    title: 'Admissibility of Electronic Evidence',
+    legalBasis: 'Bharatiya Sakshya Adhiniyam, 2023 (Section 63) & IT Act, 2000',
+    icon: 'document-lock-outline',
+    urgencyLevel: 'high',
+    summary:
+      'Digital records — such as screenshots, SMS, emails, call logs, bank statements, and chat exports — can be presented as legal evidence when kept accurate and unedited.',
+    yourRights: [
+      'You can submit electronic records to support police complaints, cyber reports, and consumer disputes.',
+      'Uncropped original captures showing sender details, URLs, and timestamps are far stronger than edited images.',
+      'Cryptographic SHA-256 hashes recorded at capture time help show your files were not altered afterward.',
+    ],
+    actionSteps: [
+      'Never crop out phone numbers, sender IDs, date/time bars, or draw markings on original files.',
+      'Keep original devices and source messages intact — make separate copies for sharing.',
+      'Upload and hash every file inside EVIDORA so capture timestamps and audit logs are preserved.',
+    ],
+    importantNotice:
+      'Formal court proceedings generally require a statutory electronic record certificate (under Section 63 of the Bharatiya Sakshya Adhiniyam, 2023). An EVIDORA dossier helps organize evidence cleanly but does not replace statutory certification.',
+    sources: [
+      { label: 'India Code — Bharatiya Sakshya Adhiniyam, 2023', url: 'https://www.indiacode.nic.in' },
+    ],
+  },
+  {
+    id: 'right-complaint-procedures',
+    category: 'Complaint Procedures',
+    title: 'Zero FIR, e-FIR & Escalation Procedures',
+    legalBasis: 'Bharatiya Nagarik Suraksha Sanhita (BNSS), 2023',
+    icon: 'megaphone-outline',
+    urgencyLevel: 'high',
+    summary:
+      'Indian criminal procedure gives you the right to report cognizable fraud offences at any police station (Zero FIR) or through authorized online complaint channels, regardless of where the scammer sits.',
+    yourRights: [
+      'Police cannot refuse to register information about a cognizable offence citing territorial jurisdiction ("Zero FIR").',
+      'You have the right to receive a free copy of your registered FIR / complaint acknowledgement.',
+      'If a police station refuses registration, you may send your written complaint to the Superintendent of Police (SP) or approach the Magistrate.',
+      'Free legal aid may be available to eligible citizens through your State or District Legal Services Authority (DLSA).',
+    ],
+    actionSteps: [
+      'Prepare a calm, chronological complaint with exact dates, amounts, UTRs, suspect handles, and attachments.',
+      'Use EVIDORA’s Reporting Guide to copy/share a clean complaint letter draft and attach your PDF dossier.',
+      'Save your FIR / complaint number, officer name, and follow-up dates inside your case notes.',
+    ],
+    importantNotice:
+      'Always insist on a dated receipt or acknowledgement number when submitting any written complaint to a police station, bank branch, or regulator.',
+    sources: [
+      { label: 'National Cyber Crime Reporting Portal', url: 'https://cybercrime.gov.in' },
+      { label: 'India Code — BNSS, 2023 & Central Acts', url: 'https://www.indiacode.nic.in' },
     ],
   },
 ];

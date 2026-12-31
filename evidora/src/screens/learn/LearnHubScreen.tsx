@@ -44,7 +44,7 @@ export const LearnHubScreen: React.FC = () => {
   }[] = [
     {
       title: 'Legal Rights',
-      sub: '6 essential protections',
+      sub: '7 verified Indian guides',
       icon: 'shield-checkmark-outline',
       bg: colors.sky100,
       color: colors.royal700,
