@@ -116,7 +116,12 @@ export const LearnHubScreen: React.FC = () => {
           ))}
         </View>
 
-        <SectionHeader title={`Fraud Awareness Modules (${FRAUD_MODULES.length})`} style={{ marginTop: spacing.lg }} />
+        <SectionHeader
+          title={`Fraud Types (${FRAUD_MODULES.length})`}
+          actionLabel="Explore Interactive"
+          onAction={() => navigation.navigate('FraudTypes')}
+          style={{ marginTop: spacing.lg }}
+        />
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}

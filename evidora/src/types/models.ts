@@ -285,6 +285,7 @@ export type RootStackParamList = {
   Search: undefined;
   Notifications: undefined;
   ModuleDetail: { moduleId: string };
+  FraudTypes: undefined;
   LegalRights: undefined;
   Preservation: undefined;
   Activities: undefined;

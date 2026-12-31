@@ -14,6 +14,7 @@ import { MainTabs } from './MainTabs';
 import { SearchScreen } from '../screens/home/SearchScreen';
 import { NotificationsScreen } from '../screens/home/NotificationsScreen';
 import { ModuleDetailScreen } from '../screens/learn/ModuleDetailScreen';
+import { FraudTypesScreen } from '../screens/learn/FraudTypesScreen';
 import { LegalRightsScreen } from '../screens/learn/LegalRightsScreen';
 import { PreservationScreen } from '../screens/learn/PreservationScreen';
 import { ActivitiesScreen } from '../screens/learn/ActivitiesScreen';
@@ -61,6 +62,7 @@ export const RootNavigator: React.FC = () => {
           <AppStack.Screen name="Search" component={SearchScreen} />
           <AppStack.Screen name="Notifications" component={NotificationsScreen} />
           <AppStack.Screen name="ModuleDetail" component={ModuleDetailScreen} />
+          <AppStack.Screen name="FraudTypes" component={FraudTypesScreen} />
           <AppStack.Screen name="LegalRights" component={LegalRightsScreen} />
           <AppStack.Screen name="Preservation" component={PreservationScreen} />
           <AppStack.Screen name="Activities" component={ActivitiesScreen} />

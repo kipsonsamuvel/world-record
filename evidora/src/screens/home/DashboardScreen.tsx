@@ -87,7 +87,7 @@ export const DashboardScreen: React.FC = () => {
       iconBg: colors.sky100,
       iconColor: colors.royal700,
       accent: colors.royal700,
-      onPress: () => navigation.navigate('LearnTab'),
+      onPress: () => navigation.navigate('FraudTypes'),
     },
     {
       title: 'Know Your Rights',
