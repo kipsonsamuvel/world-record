@@ -1,51 +1,83 @@
 # EVIDORA — Fraud Evidence & Legal Awareness Mobile App
 
-A complete React Native + Expo + TypeScript + Supabase mobile application built to educate users on legal rights, help identify scams early, preserve tamper-evident fraud evidence with SHA-256 hashes, and generate shareable PDF Evidence Dossiers.
+> **Know Your Rights. Preserve Your Evidence.**
 
-## Core Features
+A complete, production-ready **React Native + Expo SDK 58 + TypeScript + Supabase** application helping students and everyday mobile users in India understand their legal rights, recognize scams early, preserve tamper-evident fraud evidence, and track learning progress.
 
-1. **Authentication & Registration** — Sign up, sign in, forgot password, persistent sessions via `expo-secure-store`, demo quick-entry in local mode.
-2. **Modern Home Dashboard** — Navy/Royal Blue hero banner, Legal Readiness Score ring, quick actions, daily tip, emergency Golden Hour card, recent evidence timeline.
-3. **Fraud Awareness & Education** — 6 categorized modules covering UPI/QR scams, phishing/APK traps, digital arrest coercion, investment scams, fake e-commerce stores, and identity theft.
-4. **Legal Rights Guide** — Organized rights cards covering Golden Hour reporting (1930), RBI limited customer liability, Section 63 BSA electronic evidence, Zero FIR, consumer protection, and digital privacy.
-5. **Fraud Evidence Recording** — Structured validated intake form with severity, financial loss, UTR/RRN, suspect identifiers, tags, narrative, and SHA-256 record integrity hash.
-6. **Camera & Gallery Integration** — Real `expo-image-picker` camera capture and screenshot selection with permissions and preview thumbnails.
-7. **Document & Screenshot Uploads** — `expo-document-picker` for PDFs, images, text logs, and CSV statements (up to 20 MB), stored privately in Supabase Storage (`evidence-files`) or app sandbox vault.
-8. **Evidence History & Management** — Filter by status (`draft`, `preserved`, `reported`, `archived`), search, status workflow, official report reference linking, chain-of-custody log, edit & delete.
-9. **Evidence Preservation Guidelines** — 12-step interactive checklist with Do/Don't tips and synced completion progress.
-10. **Interactive Learning Activities** — Hands-on "Spot the Red Flags" scam message inspector and "Emergency Triage" response-order simulators.
-11. **Multiple-Choice Quizzes** — 4 quiz sets (24 practical MCQs) with instant feedback, legal references, and progress bar.
-12. **Quiz Results & Progress Tracking** — Score ring, pass/review badge, question-by-question breakdown, attempt history, XP & streak tracking.
-13. **Fraud Reporting Guidance** — 6-step Golden Hour workflow, one-tap 1930 dialer/portal links, and auto-filled Complaint Letter Draft Generator with copy & share.
-14. **Global Search** — Instant search across evidence records, education modules, legal rights, preservation guides, reporting steps, and quizzes.
-15. **User Profile & Settings** — Editable profile, reminder toggles, saved bookmark count, and progress reset.
-16. **Notifications & Reminders** — Android notification channel, local scheduled reminders (`expo-notifications`), and in-app notification inbox.
-17. **PDF Evidence Dossier Generation** — Styled legal-tech PDF generated via `expo-print` and shared via `expo-sharing`, complete with case overview, suspect identifiers, attachments table, SHA-256 hashes, and chain of custody.
-18. **Secure Database & File Storage** — Complete PostgreSQL schema with Row-Level Security (RLS) policies and private Supabase Storage bucket policies.
+## Complete Feature Suite (Prompts 01–25)
 
-## Architecture: Dual-Mode Backend
+- **Brand & Onboarding**: Custom Navy (`#142B4A`), Royal Blue (`#2563EB`), Light Blue & White UI; animated shield-and-document **Splash Screen**; 3-slide illustrated **Onboarding** (*Understand Your Rights*, *Record and Preserve Evidence*, *Learn and Protect Yourself*).
+- **Authentication & Guest Mode**: Supabase Auth integration (with automatic local fallback when `.env` is unset), Login, Registration with live password checklist & visibility toggles, Forgot Password, Logout, Account Deletion, and **Guest Learning Mode** restricting private evidence records.
+- **Home Dashboard & Navigation**: Bottom tabs (**Home**, **Evidence**, **Learn**, **Progress**, **Profile**), personalized greeting, avatar, unread notifications bell, search bar, 2×2 quick access, learning progress ring, daily fraud tip, Golden Hour alert, and recent evidence records.
+- **Global Search**: Suggestions, persistent recent searches (`AsyncStorage`), category filters (`Fraud Types`, `Rights`, `Guides`, `Learning`, `FAQs`, `Evidence`), clear button, and direct navigation.
+- **Fraud Awareness & Explorer**: All **9 categories** (UPI Fraud, Phishing, Online Payment Scams, Identity Theft, Bank Fraud, Investment Fraud, Job Scams, Social Media Scams, Credit Card Fraud) in simple English with Meaning, Common Methods, Warning Signs, Practical Examples, Prevention Tips, and Recommended Actions.
+- **Indian Legal Rights**: 7 plain-English guides covering Consumer Rights, Cybercrime Awareness (`1930`), Financial Fraud (RBI Liability & Ombudsman), Privacy (DPDP Act, IT Act Sec. 66C/D/E), Digital Safety (Sanchar Saathi / Chakshu / CERT-In), Electronic Evidence (Sec. 63 BSA), and Zero FIR / Complaint Procedures — with verified `.gov.in` / `.org.in` / `.nic.in` links and legal education disclaimers.
+- **Evidence Vault (Core Priority)**:
+  - **Record Fraud Evidence**: Title, category, evidence type, date, time (`HH:MM`), severity, description, optional amount/UTR, optional suspect info, Save Evidence & Cancel buttons, strict Zod validation.
+  - **Attachments**: Camera, gallery, and document picker (`PDF`, images, `TXT`, `CSV`, `DOCX`) with MIME/20 MB validation, thumbnails, SHA-256 hashing, remove/replace support.
+  - **My Evidence**: Search, status filters, sorting (`Newest`, `Oldest`, `Highest Loss`, `A–Z`), creation & incident dates, attachment count, edit & delete confirmation.
+  - **Evidence Details & PDF Dossier**: Distinguishes user-provided entries vs system-generated SHA-256 hashes & timestamps, explicit admissibility notice, status workflow, chain-of-custody audit log, and `expo-print` / `expo-sharing` PDF dossier export.
+  - **Preservation Guide**: 12-step interactive checklist with completion filter tabs, Do/Don't tips, and chain-of-custody guidance.
+- **Learning System**:
+  - **Interactive Labs**: Red-Flag Inspector & Emergency Triage simulators with level filters (`Beginner`, `Intermediate`, `Advanced`) and time estimates.
+  - **Multiple-Choice Quizzes**: 4 quiz sets (24 MCQs), Previous/Next/Restart/Submit buttons, optional live timer, Instant vs End-of-Quiz feedback mode.
+  - **Quiz Results**: Score ring, total/correct/incorrect breakdown, Review Answers toggle, Retry Quiz & Back to Learning.
+  - **Learning Progress & Achievements**: Overall readiness ring, per-category progress bars, unlockable badges, and downloadable **PDF Educational Completion Certificates** (clearly marked as educational, not legal qualifications).
+- **Reporting, Notifications & Profile**:
+  - **Reporting Guide**: Manual submission notice (never claims auto-filing), `1930` / `cybercrime.gov.in` guidance, and Complaint Letter Draft Generator.
+  - **Notifications**: Android channel, permission status indicator, local scheduled reminders (`expo-notifications`), and in-app inbox.
+  - **Profile & Settings**: Profile photo picker, editable details, language preference selector (`English`, `Tamil preview`, `Hindi preview`), notification toggles, About, Help & Support, Terms & Conditions, Privacy Policy, Logout, and Account Deletion.
 
-- **Live Supabase Mode**: Connect a Supabase project via `.env` (`EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY`) to sync auth, PostgreSQL tables, and private Storage uploads directly.
-- **Local Persistent Mode**: Works immediately out of the box with zero configuration using `AsyncStorage`, `expo-secure-store`, and `expo-file-system` so every screen and feature is testable right away on Android / Expo Go.
+## Project Structure
+
+```text
+evidora/
+├── assets/                   # App icon, adaptive icons, splash, favicon
+├── supabase/
+│   ├── migrations/
+│   │   ├── 001_initial_schema.sql
+│   │   └── 002_achievements_and_faqs.sql
+│   └── seed.sql
+└── src/
+    ├── components/           # BrandLogo, ProgressRing, GuestRestrictedView, ResponsiveContainer, ui/
+    ├── constants/            # fraudModules, legalRights, preservation, quizzes, activities, faqs, achievements, appInfo, reportingGuide
+    ├── context/              # AuthContext, AppContext
+    ├── hooks/                # useDebounce, useEvidenceStats, useKeyboardVisible, useAppRefresh, useRecentSearches
+    ├── lib/                  # supabase, validation, crypto, format
+    ├── navigation/           # RootNavigator, MainTabs
+    ├── screens/              # auth/, home/, learn/, evidence/, quiz/, profile/
+    ├── services/             # authService, evidenceService, learningService, notificationService, pdfService, certificateService
+    ├── theme/                # Navy (#142B4A), Royal (#2563EB), Light Blue & White tokens
+    ├── types/                # Domain & navigation TypeScript types
+    └── utils/                # platform, fileValidation
+```
 
 ## Setup & Run
 
-```bash
+```powershell
 cd evidora
 npm install
 npx expo start
 ```
 
-### Android Testing
-- Scan the QR code with **Expo Go** on an Android device, or press `a` with an Android emulator running.
-- Run typecheck: `npx tsc --noEmit`
-- Verify Android bundle export: `npx expo export --platform android`
+- **Web preview in browser**: `npx expo start --web`
+- **Android via Expo Go**: `npx expo start` and scan QR code
+- **TypeScript check**: `npm run typecheck`
+- **Android bundle verification**: `npm run export:android`
 
-### Connect Live Supabase
+## Connect Live Supabase
+
 1. Create a project at [supabase.com](https://supabase.com).
-2. Run `supabase/migrations/001_initial_schema.sql` in the SQL Editor.
-3. Run `supabase/seed.sql` to populate sample public reference tables.
-4. Copy `.env.example` to `.env` and fill in `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`.
-5. Restart Expo with `npx expo start --clear`.
+2. Run `supabase/migrations/001_initial_schema.sql`, `supabase/migrations/002_achievements_and_faqs.sql`, and `supabase/seed.sql` in the SQL Editor.
+3. Copy `.env.example` to `.env` and add `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` (never add a service-role key).
+4. Restart Expo with `npx expo start --clear`.
 
-> **Disclaimer:** EVIDORA provides educational legal awareness and evidence organization tools. It does not constitute formal legal advice.
+## Android Production Build (EAS)
+
+```powershell
+npx eas-cli login
+npx eas-cli build --platform android --profile preview     # Shareable APK
+npx eas-cli build --platform android --profile production  # Play Store AAB
+```
+
+> **Disclaimer:** EVIDORA provides educational legal awareness and evidence organization tools only. It does not provide formal legal advice, guarantee legal admissibility, or automatically submit official complaints.
