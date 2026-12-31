@@ -21,6 +21,7 @@ import { useAppData } from '../../context/AppContext';
 import { useAuth } from '../../context/AuthContext';
 import { formatFileSize } from '../../lib/format';
 import { evidenceSchema } from '../../lib/validation';
+import { validateEvidenceFile } from '../../utils/fileValidation';
 import { colors, radius, spacing } from '../../theme/theme';
 import {
   AttachmentSource,
@@ -198,8 +199,13 @@ export const RecordEvidenceScreen: React.FC<Props> = ({ route, navigation }) => 
       });
       if (!res.canceled && res.assets[0]) {
         const doc = res.assets[0];
-        if (doc.size && doc.size > 20 * 1024 * 1024) {
-          Alert.alert('File Too Large', 'Maximum file size is 20 MB per attachment.');
+        const validation = validateEvidenceFile({
+          fileName: doc.name,
+          mimeType: doc.mimeType ?? 'application/octet-stream',
+          sizeBytes: doc.size,
+        });
+        if (!validation.valid) {
+          Alert.alert('Unsupported File', validation.error ?? 'Choose a valid file under 20 MB.');
           return;
         }
         setPendingFiles((prev) => [
