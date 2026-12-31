@@ -201,7 +201,7 @@ export const EvidenceDetailScreen: React.FC<Props> = ({ route, navigation }) => 
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScreenHeader
         title={record.caseRef}
-        subtitle={`${record.category} • ${formatDate(record.incidentDate)}`}
+        subtitle={`${record.category} • ${formatDate(record.incidentDate)}${record.incidentTime ? ` at ${record.incidentTime}` : ''}`}
         onBack={() => navigation.goBack()}
         right={
           <TouchableOpacity
@@ -306,6 +306,8 @@ export const EvidenceDetailScreen: React.FC<Props> = ({ route, navigation }) => 
           <Text style={styles.desc}>{record.description}</Text>
 
           <View style={styles.kvGrid}>
+            <KV label="Evidence Type" value={record.evidenceType} />
+            <KV label="Incident Time" value={record.incidentTime} />
             <KV label="Platform" value={record.platform} />
             <KV label="UTR / RRN" value={record.transactionRef} />
             <KV label="Suspect Name" value={record.suspectName} />

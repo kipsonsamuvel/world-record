@@ -62,9 +62,11 @@ export interface EvidenceRecord {
   caseRef: string;
   title: string;
   category: FraudCategory;
+  evidenceType?: string;
   severity: EvidenceSeverity;
   status: EvidenceStatus;
   incidentDate: string; // ISO string
+  incidentTime?: string; // HH:MM
   amountLost: number;
   currency: string;
   platform: string;
@@ -88,8 +90,10 @@ export interface EvidenceRecord {
 export interface CreateEvidenceInput {
   title: string;
   category: FraudCategory;
+  evidenceType?: string;
   severity: EvidenceSeverity;
   incidentDate: string;
+  incidentTime?: string;
   amountLost: number;
   currency: string;
   platform: string;

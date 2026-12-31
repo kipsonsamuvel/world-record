@@ -43,8 +43,13 @@ export const evidenceSchema = z.object({
     'Job & Loan Scam',
     'Other',
   ]),
+  evidenceType: z.string().trim().min(2, 'Please select an evidence type').max(60),
   severity: z.enum(['low', 'medium', 'high', 'critical']),
   incidentDate: z.string().trim().min(10, 'Enter incident date (YYYY-MM-DD)'),
+  incidentTime: z
+    .string()
+    .trim()
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Enter time in 24-hour HH:MM format (e.g., 14:30)'),
   amountLost: z.number().min(0, 'Amount cannot be negative').max(999999999),
   currency: z.string().trim().min(3).max(5),
   platform: z.string().trim().max(80),

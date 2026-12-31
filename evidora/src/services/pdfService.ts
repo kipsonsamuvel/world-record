@@ -160,7 +160,7 @@ export function buildEvidenceDossierHtml(record: EvidenceRecord, user: UserProfi
     <table class="grid">
       <tr>
         <td><div class="label">Recorded By</div><div class="value">${escapeHtml(user.fullName || user.email)}</div><div class="muted">${escapeHtml(user.email)} ${user.phone ? '• ' + escapeHtml(user.phone) : ''}</div></td>
-        <td><div class="label">Incident Date</div><div class="value">${escapeHtml(formatDate(record.incidentDate))}</div><div class="muted">Logged: ${escapeHtml(formatDateTime(record.createdAt))}</div></td>
+        <td><div class="label">Incident Date & Time</div><div class="value">${escapeHtml(formatDate(record.incidentDate))}${record.incidentTime ? ' • ' + escapeHtml(record.incidentTime) : ''}</div><div class="muted">Type: ${escapeHtml(record.evidenceType || 'Screenshot')} • Logged: ${escapeHtml(formatDateTime(record.createdAt))}</div></td>
       </tr>
       <tr>
         <td><div class="label">Platform / Channel</div><div class="value">${escapeHtml(record.platform || 'Not specified')}</div></td>

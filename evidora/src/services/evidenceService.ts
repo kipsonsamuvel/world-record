@@ -154,9 +154,11 @@ function mapSupabaseRecord(
     caseRef: String(row.case_ref),
     title: String(row.title),
     category: String(row.category) as EvidenceRecord['category'],
+    evidenceType: String(row.evidence_type ?? 'Screenshot'),
     severity: String(row.severity) as EvidenceRecord['severity'],
     status: String(row.status) as EvidenceRecord['status'],
     incidentDate: String(row.incident_date),
+    incidentTime: String(row.incident_time ?? ''),
     amountLost: Number(row.amount_lost ?? 0),
     currency: String(row.currency ?? 'INR'),
     platform: String(row.platform ?? ''),
@@ -277,9 +279,11 @@ export async function createEvidence(
         case_ref: caseRef,
         title: input.title,
         category: input.category,
+        evidence_type: input.evidenceType ?? 'Screenshot',
         severity: input.severity,
         status: 'draft',
         incident_date: input.incidentDate,
+        incident_time: input.incidentTime ?? '',
         amount_lost: input.amountLost,
         currency: input.currency,
         platform: input.platform,
@@ -372,9 +376,11 @@ export async function updateEvidence(
     const payload: Record<string, unknown> = {};
     if (updates.title !== undefined) payload.title = updates.title;
     if (updates.category !== undefined) payload.category = updates.category;
+    if (updates.evidenceType !== undefined) payload.evidence_type = updates.evidenceType;
     if (updates.severity !== undefined) payload.severity = updates.severity;
     if (updates.status !== undefined) payload.status = updates.status;
     if (updates.incidentDate !== undefined) payload.incident_date = updates.incidentDate;
+    if (updates.incidentTime !== undefined) payload.incident_time = updates.incidentTime;
     if (updates.amountLost !== undefined) payload.amount_lost = updates.amountLost;
     if (updates.currency !== undefined) payload.currency = updates.currency;
     if (updates.platform !== undefined) payload.platform = updates.platform;
