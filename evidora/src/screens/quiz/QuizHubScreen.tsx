@@ -8,8 +8,13 @@ import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ProgressRing } from '../../components/ProgressRing';
 import { AppCard, Badge, ScreenHeader, SectionHeader } from '../../components/ui';
+import { FRAUD_MODULES } from '../../constants/fraudModules';
+import { LEGAL_RIGHTS } from '../../constants/legalRights';
+import { PRESERVATION_STEPS } from '../../constants/preservation';
+import { INTERACTIVE_ACTIVITIES } from '../../constants/activities';
 import { QUIZ_SETS } from '../../constants/quizzes';
 import { useAppData } from '../../context/AppContext';
+import { useAuth } from '../../context/AuthContext';
 import { formatDate } from '../../lib/format';
 import { colors, gradients, radius, spacing } from '../../theme/theme';
 import { MainTabParamList, RootStackParamList } from '../../types/models';
@@ -21,43 +26,106 @@ type Nav = CompositeNavigationProp<
 
 export const QuizHubScreen: React.FC = () => {
   const navigation = useNavigation<Nav>();
-  const { quizAttempts } = useAppData();
+  const { user } = useAuth();
+  const {
+    completedModules,
+    completedRights,
+    checkedPreservationSteps,
+    quizAttempts,
+    activityAttempts,
+    readinessScore,
+  } = useAppData();
 
   const uniquePassed = new Set(quizAttempts.filter((a) => a.passed).map((a) => a.quizId)).size;
+  const uniqueActivities = new Set(activityAttempts.map((a) => a.activityId)).size;
   const avgPct =
     quizAttempts.length > 0
       ? Math.round(quizAttempts.reduce((s, a) => s + a.percentage, 0) / quizAttempts.length)
       : 0;
 
+  const milestones = [
+    {
+      label: 'Fraud Modules',
+      done: completedModules.length,
+      total: FRAUD_MODULES.length,
+      color: colors.royal,
+    },
+    {
+      label: 'Legal Rights',
+      done: completedRights.length,
+      total: LEGAL_RIGHTS.length,
+      color: colors.navy,
+    },
+    {
+      label: 'Preservation Checklist',
+      done: checkedPreservationSteps.length,
+      total: PRESERVATION_STEPS.length,
+      color: '#0284C7',
+    },
+    {
+      label: 'Interactive Labs',
+      done: uniqueActivities,
+      total: INTERACTIVE_ACTIVITIES.length,
+      color: colors.success,
+    },
+    {
+      label: 'Quizzes Passed',
+      done: uniquePassed,
+      total: QUIZ_SETS.length,
+      color: '#4F46E5',
+    },
+  ];
+
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScreenHeader
-        title="Quizzes & Progress"
-        subtitle="Test your fraud awareness & legal knowledge"
+        title="Learning Progress"
+        subtitle={`${user?.xpPoints ?? 0} XP earned • ${user?.streakDays ?? 1}d streak`}
       />
 
       <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: spacing.xxxl }}>
-        {/* Summary Card */}
+        {/* Overall Readiness Card */}
         <LinearGradient colors={gradients.navyHero} style={styles.summaryCard}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.sumTag}>PERFORMANCE TRACKER</Text>
+          <View style={{ flex: 1, paddingRight: 12 }}>
+            <Text style={styles.sumTag}>LEGAL READINESS SCORE</Text>
             <Text style={styles.sumTitle}>
               {uniquePassed} / {QUIZ_SETS.length} Quizzes Passed
             </Text>
             <Text style={styles.sumMeta}>
-              {quizAttempts.length} total attempt(s) logged
+              Avg quiz score: {avgPct}% • {quizAttempts.length} attempt(s)
             </Text>
           </View>
           <ProgressRing
-            size={80}
-            strokeWidth={7}
-            progress={avgPct}
+            size={84}
+            strokeWidth={8}
+            progress={readinessScore}
             color={colors.sky300}
-            sublabel="Avg"
+            sublabel="Ready"
           />
         </LinearGradient>
 
-        <SectionHeader title="Available Assessments" />
+        {/* Progress Breakdown Bars */}
+        <SectionHeader title="Progress Breakdown" />
+        <AppCard style={{ marginBottom: spacing.xl }}>
+          {milestones.map((m, idx) => {
+            const pct = Math.round((m.done / Math.max(1, m.total)) * 100);
+            return (
+              <View key={m.label} style={[styles.barItem, idx < milestones.length - 1 && { marginBottom: 14 }]}>
+                <View style={styles.barHead}>
+                  <Text style={styles.barLabel}>{m.label}</Text>
+                  <Text style={styles.barVal}>
+                    {m.done}/{m.total} ({pct}%)
+                  </Text>
+                </View>
+                <View style={styles.barTrack}>
+                  <View style={[styles.barFill, { width: `${pct}%`, backgroundColor: m.color }]} />
+                </View>
+              </View>
+            );
+          })}
+        </AppCard>
+
+        <SectionHeader title="Knowledge Quizzes" />
         {QUIZ_SETS.map((q) => {
           const attempts = quizAttempts.filter((a) => a.quizId === q.id);
           const best = attempts.reduce((m, a) => Math.max(m, a.percentage), 0);
@@ -74,7 +142,7 @@ export const QuizHubScreen: React.FC = () => {
                   <Ionicons
                     name={passed ? 'trophy' : 'help-circle-outline'}
                     size={24}
-                    color={passed ? colors.success : colors.royal600}
+                    color={passed ? colors.success : colors.royal}
                   />
                 </View>
                 <View style={{ flex: 1 }}>
@@ -82,7 +150,13 @@ export const QuizHubScreen: React.FC = () => {
                     <Badge label={q.category} tone="blue" />
                     <Badge
                       label={q.difficulty}
-                      tone={q.difficulty === 'beginner' ? 'green' : q.difficulty === 'intermediate' ? 'amber' : 'red'}
+                      tone={
+                        q.difficulty === 'beginner'
+                          ? 'green'
+                          : q.difficulty === 'intermediate'
+                          ? 'amber'
+                          : 'red'
+                      }
                     />
                     {passed ? <Badge label="Passed" tone="green" /> : null}
                   </View>
@@ -92,7 +166,7 @@ export const QuizHubScreen: React.FC = () => {
                     <Text style={styles.qMeta}>
                       {q.questions.length} MCQs • Pass {q.passingScore}%
                     </Text>
-                    <Text style={[styles.qMeta, { color: colors.royal600, fontWeight: '700' }]}>
+                    <Text style={[styles.qMeta, { color: colors.royal, fontWeight: '700' }]}>
                       {attempts.length > 0 ? `Best: ${Math.round(best)}%` : 'Start →'}
                     </Text>
                   </View>
@@ -147,6 +221,20 @@ const styles = StyleSheet.create({
   sumTag: { color: colors.sky200, fontSize: 10.5, fontWeight: '800', letterSpacing: 0.8 },
   sumTitle: { color: colors.white, fontSize: 20, fontWeight: '800', marginTop: 4 },
   sumMeta: { color: '#CBD5E1', fontSize: 12.5, marginTop: 4 },
+  barItem: {},
+  barHead: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
+  barLabel: { fontSize: 13.5, fontWeight: '700', color: colors.navy },
+  barVal: { fontSize: 12, fontWeight: '700', color: colors.slate500 },
+  barTrack: {
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.sky100,
+    overflow: 'hidden',
+  },
+  barFill: {
+    height: '100%',
+    borderRadius: 4,
+  },
   qRow: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   qIcon: {
     width: 48,
@@ -157,7 +245,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   badges: { flexDirection: 'row', gap: 6, flexWrap: 'wrap', marginBottom: 5 },
-  qTitle: { fontSize: 15.5, fontWeight: '700', color: colors.navy950 },
+  qTitle: { fontSize: 15.5, fontWeight: '700', color: colors.navy },
   qDesc: { fontSize: 12.5, color: colors.slate500, marginTop: 2, lineHeight: 18 },
   qFoot: {
     flexDirection: 'row',
@@ -169,6 +257,6 @@ const styles = StyleSheet.create({
   },
   qMeta: { fontSize: 12, color: colors.slate500, fontWeight: '600' },
   histRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  histTitle: { fontSize: 14, fontWeight: '700', color: colors.navy950 },
+  histTitle: { fontSize: 14, fontWeight: '700', color: colors.navy },
   histMeta: { fontSize: 12, color: colors.slate500, marginTop: 2 },
 });

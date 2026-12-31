@@ -3,8 +3,8 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 import { DashboardScreen } from '../screens/home/DashboardScreen';
-import { LearnHubScreen } from '../screens/learn/LearnHubScreen';
 import { EvidenceListScreen } from '../screens/evidence/EvidenceListScreen';
+import { LearnHubScreen } from '../screens/learn/LearnHubScreen';
 import { QuizHubScreen } from '../screens/quiz/QuizHubScreen';
 import { ProfileScreen } from '../screens/profile/ProfileScreen';
 import { colors } from '../theme/theme';
@@ -25,10 +25,11 @@ export const MainTabs: React.FC = () => {
         tabBarIcon: ({ focused, color, size }) => {
           let iconName: keyof typeof Ionicons.glyphMap = 'home-outline';
           if (route.name === 'HomeTab') iconName = focused ? 'home' : 'home-outline';
-          else if (route.name === 'LearnTab') iconName = focused ? 'book' : 'book-outline';
           else if (route.name === 'EvidenceTab')
             iconName = focused ? 'shield-checkmark' : 'shield-checkmark-outline';
-          else if (route.name === 'QuizTab') iconName = focused ? 'trophy' : 'trophy-outline';
+          else if (route.name === 'LearnTab') iconName = focused ? 'book' : 'book-outline';
+          else if (route.name === 'QuizTab')
+            iconName = focused ? 'stats-chart' : 'stats-chart-outline';
           else if (route.name === 'ProfileTab') iconName = focused ? 'person' : 'person-outline';
 
           return (
@@ -40,9 +41,9 @@ export const MainTabs: React.FC = () => {
       })}
     >
       <Tab.Screen name="HomeTab" component={DashboardScreen} options={{ title: 'Home' }} />
-      <Tab.Screen name="LearnTab" component={LearnHubScreen} options={{ title: 'Learn' }} />
       <Tab.Screen name="EvidenceTab" component={EvidenceListScreen} options={{ title: 'Evidence' }} />
-      <Tab.Screen name="QuizTab" component={QuizHubScreen} options={{ title: 'Quiz' }} />
+      <Tab.Screen name="LearnTab" component={LearnHubScreen} options={{ title: 'Learn' }} />
+      <Tab.Screen name="QuizTab" component={QuizHubScreen} options={{ title: 'Progress' }} />
       <Tab.Screen name="ProfileTab" component={ProfileScreen} options={{ title: 'Profile' }} />
     </Tab.Navigator>
   );
