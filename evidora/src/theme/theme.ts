@@ -44,6 +44,9 @@ export const colors = {
   info: '#0284C7',
   infoLight: '#E0F2FE',
   infoText: '#075985',
+  gold: '#D97706',
+  goldLight: '#FEF3C7',
+  goldText: '#92400E',
 
   // Surfaces & Borders
   borderLight: '#E2ECFA',
