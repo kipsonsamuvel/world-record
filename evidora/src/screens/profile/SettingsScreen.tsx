@@ -1,10 +1,14 @@
 import React, { useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, Image, ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import * as ImagePicker from 'expo-image-picker';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { AppButton, AppCard, AppInput, InfoCallout, ScreenHeader } from '../../components/ui';
+import { AppButton, AppCard, AppInput, Chip, InfoCallout, ScreenHeader } from '../../components/ui';
+import { SUPPORTED_LANGUAGES } from '../../constants/appInfo';
 import { useAppData } from '../../context/AppContext';
 import { useAuth } from '../../context/AuthContext';
+import { getInitials } from '../../lib/format';
 import { profileSchema } from '../../lib/validation';
 import { colors, spacing } from '../../theme/theme';
 import { RootStackParamList } from '../../types/models';
@@ -12,17 +16,40 @@ import { RootStackParamList } from '../../types/models';
 type Props = NativeStackScreenProps<RootStackParamList, 'Settings'>;
 
 export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
-  const { user, isGuest, updateUserProfile, exitGuestToAuth } = useAuth();
+  const { user, isGuest, updateUserProfile, exitGuestToAuth, deleteAccount } = useAuth();
   const { resetProgress } = useAppData();
 
+  const [avatarUri, setAvatarUri] = useState(user?.avatarUri ?? '');
   const [fullName, setFullName] = useState(user?.fullName ?? '');
   const [phone, setPhone] = useState(user?.phone ?? '');
   const [city, setCity] = useState(user?.city ?? '');
   const [country, setCountry] = useState(user?.country ?? 'India');
+  const [language, setLanguage] = useState<'en' | 'ta' | 'hi'>(user?.language ?? 'en');
   const [dailyTip, setDailyTip] = useState(user?.dailyTipEnabled ?? true);
   const [quizReminder, setQuizReminder] = useState(user?.quizReminderEnabled ?? true);
   const [evReminder, setEvReminder] = useState(user?.evidenceReminderEnabled ?? true);
   const [saving, setSaving] = useState(false);
+
+  const handlePickPhoto = async () => {
+    try {
+      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!perm.granted) {
+        Alert.alert('Permission Needed', 'Allow gallery access to choose a profile photo.');
+        return;
+      }
+      const res = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.7,
+      });
+      if (!res.canceled && res.assets[0]) {
+        setAvatarUri(res.assets[0].uri);
+      }
+    } catch {
+      Alert.alert('Photo Error', 'Unable to open gallery right now.');
+    }
+  };
 
   const handleSave = async () => {
     if (isGuest) {
@@ -45,11 +72,13 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
     try {
       await updateUserProfile({
         ...parsed.data,
+        avatarUri: avatarUri || undefined,
+        language,
         dailyTipEnabled: dailyTip,
         quizReminderEnabled: quizReminder,
         evidenceReminderEnabled: evReminder,
       });
-      Alert.alert('Profile Saved', 'Your profile and notification preferences were updated.');
+      Alert.alert('Profile Saved', 'Your profile, language, and notification settings were updated.');
     } catch (err) {
       Alert.alert('Save Failed', err instanceof Error ? err.message : 'Unable to save.');
     } finally {
@@ -75,11 +104,28 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
     );
   };
 
+  const handleDeleteAccount = () => {
+    Alert.alert(
+      'Delete Account Permanently?',
+      'This permanently deletes your EVIDORA profile, learning history, and private evidence records. Export any needed PDF dossiers first.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete Account',
+          style: 'destructive',
+          onPress: async () => {
+            await deleteAccount();
+          },
+        },
+      ]
+    );
+  };
+
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScreenHeader
-        title="Settings"
-        subtitle="Profile details & reminder preferences"
+        title="Settings & Privacy"
+        subtitle="Profile, language, notifications & account"
         onBack={() => navigation.goBack()}
       />
 
@@ -100,8 +146,33 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
             />
           </View>
         ) : null}
+
         <AppCard style={styles.section}>
-          <Text style={styles.heading}>Personal Information</Text>
+          <Text style={styles.heading}>Profile Photo & Info</Text>
+          <View style={styles.photoRow}>
+            <View style={styles.avatar}>
+              {avatarUri ? (
+                <Image source={{ uri: avatarUri }} style={styles.avatarImg} />
+              ) : (
+                <Text style={styles.initials}>{getInitials(fullName || user?.email || 'EV')}</Text>
+              )}
+            </View>
+            <View style={{ flex: 1, gap: 6 }}>
+              <AppButton
+                title="Change Photo"
+                size="sm"
+                variant="secondary"
+                icon="camera-outline"
+                onPress={handlePickPhoto}
+              />
+              {avatarUri ? (
+                <TouchableOpacity onPress={() => setAvatarUri('')}>
+                  <Text style={styles.removePhoto}>Remove photo</Text>
+                </TouchableOpacity>
+              ) : null}
+            </View>
+          </View>
+
           <AppInput
             label="Full Name"
             required
@@ -130,6 +201,23 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
             value={country}
             onChangeText={setCountry}
           />
+        </AppCard>
+
+        <AppCard style={styles.section}>
+          <Text style={styles.heading}>Language Preference</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+            {SUPPORTED_LANGUAGES.map((lang) => (
+              <Chip
+                key={lang.code}
+                label={lang.native}
+                active={language === lang.code}
+                onPress={() => setLanguage(lang.code)}
+              />
+            ))}
+          </View>
+          <Text style={styles.langNote}>
+            English is fully localized. Tamil and Hindi packs are saved as preference previews.
+          </Text>
         </AppCard>
 
         <AppCard style={styles.section}>
@@ -165,16 +253,30 @@ export const SettingsScreen: React.FC<Props> = ({ navigation }) => {
         />
 
         <AppCard style={styles.dangerCard}>
-          <Text style={styles.dangerTitle}>Learning Data</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+            <Ionicons name="warning-outline" size={18} color={colors.danger} />
+            <Text style={styles.dangerTitle}>Privacy & Account Controls</Text>
+          </View>
           <Text style={styles.dangerSub}>
-            Resetting learning progress does not delete your Evidence Vault records or attachments.
+            Reset learning progress without affecting evidence, or permanently delete your account data.
           </Text>
-          <AppButton
-            title="Reset Learning Progress"
-            variant="danger"
-            size="sm"
-            onPress={handleResetProgress}
-          />
+          <View style={{ gap: 10 }}>
+            <AppButton
+              title="Reset Learning Progress"
+              variant="outline"
+              size="sm"
+              onPress={handleResetProgress}
+            />
+            {!isGuest ? (
+              <AppButton
+                title="Delete Account"
+                variant="danger"
+                size="sm"
+                icon="trash-outline"
+                onPress={handleDeleteAccount}
+              />
+            ) : null}
+          </View>
         </AppCard>
       </ScrollView>
     </SafeAreaView>
@@ -197,7 +299,7 @@ const ToggleRow: React.FC<{
       value={value}
       onValueChange={onChange}
       trackColor={{ false: colors.slate200, true: colors.sky300 }}
-      thumbColor={value ? colors.royal600 : colors.slate400}
+      thumbColor={value ? colors.royal : colors.slate400}
     />
   </View>
 );
@@ -205,7 +307,21 @@ const ToggleRow: React.FC<{
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.canvas },
   section: { marginBottom: spacing.md },
-  heading: { fontSize: 15.5, fontWeight: '800', color: colors.navy950, marginBottom: spacing.md },
+  heading: { fontSize: 15.5, fontWeight: '800', color: colors.navy, marginBottom: spacing.md },
+  photoRow: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: spacing.md },
+  avatar: {
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    backgroundColor: colors.navy,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  avatarImg: { width: '100%', height: '100%' },
+  initials: { fontSize: 22, fontWeight: '800', color: colors.white },
+  removePhoto: { fontSize: 12, color: colors.danger, fontWeight: '700', marginLeft: 4 },
+  langNote: { fontSize: 11.5, color: colors.slate500, marginTop: 10, lineHeight: 16 },
   toggleRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -213,9 +329,9 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
   },
   toggleBorder: { borderBottomWidth: 1, borderBottomColor: colors.slate100 },
-  toggleTitle: { fontSize: 13.5, fontWeight: '700', color: colors.navy950 },
+  toggleTitle: { fontSize: 13.5, fontWeight: '700', color: colors.navy },
   toggleSub: { fontSize: 12, color: colors.slate500, marginTop: 1 },
   dangerCard: { borderColor: '#FECACA', backgroundColor: '#FFFBFB' },
-  dangerTitle: { fontSize: 14.5, fontWeight: '800', color: colors.dangerText, marginBottom: 4 },
+  dangerTitle: { fontSize: 14.5, fontWeight: '800', color: colors.dangerText },
   dangerSub: { fontSize: 12.5, color: '#7F1D1D', marginBottom: 12, lineHeight: 18 },
 });
