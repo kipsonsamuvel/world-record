@@ -13,7 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { AppButton, AppCard, Badge, Chip, ScreenHeader, SectionHeader } from '../../components/ui';
+import { AppButton, AppCard, Badge, Chip, InfoCallout, ScreenHeader, SectionHeader } from '../../components/ui';
 import { REPORTING_STEPS, generateComplaintDraft } from '../../constants/reportingGuide';
 import { useAppData } from '../../context/AppContext';
 import { useAuth } from '../../context/AuthContext';
@@ -80,6 +80,14 @@ export const ReportingGuideScreen: React.FC<Props> = ({ route, navigation }) => 
       />
 
       <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: spacing.xxxl }}>
+        <InfoCallout
+          tone="info"
+          icon="information-circle-outline"
+          title="Manual Official Submission Notice"
+          body="EVIDORA helps you organize facts and draft complaints, but does NOT submit complaints automatically. Please file directly via 1930 or cybercrime.gov.in."
+          style={{ marginBottom: spacing.md }}
+        />
+
         {/* Emergency Helpline Card */}
         <AppCard style={styles.helplineCard}>
           <View style={styles.hlRow}>
