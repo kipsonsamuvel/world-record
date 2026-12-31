@@ -74,3 +74,16 @@ values
   2
 )
 on conflict (id) do nothing;
+
+-- Public FAQs seed
+insert into public.faqs (id, category, question, answer, sort_order)
+values
+('faq-1', 'General', 'Is EVIDORA a substitute for a lawyer or police complaint?', 'No. EVIDORA is an educational legal awareness platform and personal evidence organizer. It does not provide professional legal advice or submit official complaints automatically.', 1),
+('faq-2', 'Reporting', 'What should I do within the first 2 hours of losing money online?', 'Freeze your cards or UPI in your bank app immediately, call the National Cyber Financial Fraud Helpline at 1930, and file details on cybercrime.gov.in with your UTR number.', 2),
+('faq-3', 'Evidence', 'Should I crop or circle text on screenshots before uploading?', 'Never alter original evidence files. Keep full, uncropped screenshots showing the phone number, sender ID, date, time, and URL bar.', 3),
+('faq-4', 'Evidence', 'Does recording evidence in EVIDORA guarantee legal admissibility?', 'No. Recording timestamps and SHA-256 hashes helps preserve integrity, but formal court admissibility depends on applicable laws such as Section 63 BSA, 2023.', 4),
+('faq-5', 'Legal', 'Can a police station refuse my complaint saying it happened elsewhere?', 'Under Zero FIR provisions, police cannot refuse to register information of a cognizable offence based on territorial jurisdiction.', 5),
+('faq-6', 'Legal', 'What is the RBI 3-day rule for unauthorized banking fraud?', 'Reporting an eligible third-party unauthorized electronic banking transaction within 3 working days may entitle you to zero customer liability under RBI guidelines.', 6),
+('faq-7', 'Privacy', 'Can guests see private evidence records?', 'No. Guest Learning Mode restricts access to the Evidence Vault, uploads, and PDF exports.', 7),
+('faq-8', 'General', 'I entered my UPI PIN on a QR code — why did money get debited?', 'Entering your UPI PIN always authorizes sending money out. Receiving money never requires scanning a QR code or entering a PIN.', 8)
+on conflict (id) do nothing;
