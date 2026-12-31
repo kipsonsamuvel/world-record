@@ -248,6 +248,7 @@ export interface ReportingStep {
 
 // Navigation Param Lists
 export type AuthStackParamList = {
+  Onboarding: undefined;
   Welcome: undefined;
   Login: undefined;
   Register: undefined;

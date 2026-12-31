@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { colors } from '../theme/theme';
 import { AuthStackParamList, RootStackParamList } from '../types/models';
 import { SplashScreen } from '../screens/auth/SplashScreen';
+import { OnboardingScreen } from '../screens/auth/OnboardingScreen';
 import { WelcomeScreen } from '../screens/auth/WelcomeScreen';
 import { LoginScreen } from '../screens/auth/LoginScreen';
 import { RegisterScreen } from '../screens/auth/RegisterScreen';
@@ -73,7 +74,11 @@ export const RootNavigator: React.FC = () => {
           <AppStack.Screen name="BackendGuide" component={BackendGuideScreen} />
         </AppStack.Navigator>
       ) : (
-        <AuthStack.Navigator screenOptions={{ headerShown: false, animation: 'fade' }}>
+        <AuthStack.Navigator
+          initialRouteName="Onboarding"
+          screenOptions={{ headerShown: false, animation: 'fade' }}
+        >
+          <AuthStack.Screen name="Onboarding" component={OnboardingScreen} />
           <AuthStack.Screen name="Welcome" component={WelcomeScreen} />
           <AuthStack.Screen name="Login" component={LoginScreen} />
           <AuthStack.Screen name="Register" component={RegisterScreen} />

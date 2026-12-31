@@ -61,9 +61,18 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
       >
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <LinearGradient colors={gradients.deepNavy} style={styles.top}>
-            <TouchableOpacity onPress={() => navigation.goBack()} style={styles.back}>
-              <Ionicons name="arrow-back" size={22} color={colors.white} />
-            </TouchableOpacity>
+            {navigation.canGoBack() ? (
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel="Go back"
+                onPress={() => navigation.goBack()}
+                style={styles.back}
+              >
+                <Ionicons name="arrow-back" size={22} color={colors.white} />
+              </TouchableOpacity>
+            ) : (
+              <View style={styles.backSpacer} />
+            )}
             <View style={styles.brandRow}>
               <BrandLogo size={42} light />
               <View>
@@ -164,6 +173,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing.lg,
+  },
+  backSpacer: {
+    height: 18,
   },
   brandRow: {
     flexDirection: 'row',
