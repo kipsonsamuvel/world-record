@@ -104,6 +104,28 @@ export const QuizHubScreen: React.FC = () => {
           />
         </LinearGradient>
 
+        {/* Achievements & Certificates Banner */}
+        <AppCard
+          onPress={() => navigation.navigate('Achievements')}
+          accentColor="#D97706"
+          style={{ marginBottom: spacing.xl, backgroundColor: '#FFFBEB', borderColor: '#FDE68A' }}
+        >
+          <View style={styles.qRow}>
+            <View style={[styles.qIcon, { backgroundColor: '#FEF3C7' }]}>
+              <Ionicons name="ribbon" size={24} color="#D97706" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.qTitle, { color: colors.navy }]}>
+                Achievements & Certificates
+              </Text>
+              <Text style={styles.qDesc}>
+                Unlock badges & download educational completion certificates (PDF).
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color="#B45309" />
+          </View>
+        </AppCard>
+
         {/* Progress Breakdown Bars */}
         <SectionHeader title="Progress Breakdown" />
         <AppCard style={{ marginBottom: spacing.xl }}>
