@@ -22,6 +22,8 @@ export interface UserProfile {
   phone: string;
   city: string;
   country: string;
+  avatarUri?: string;
+  language?: 'en' | 'ta' | 'hi';
   xpPoints: number;
   streakDays: number;
   dailyTipEnabled: boolean;
@@ -299,6 +301,8 @@ export type RootStackParamList = {
   EvidenceDetail: { evidenceId: string };
   QuizPlay: { quizId: string };
   QuizResult: { attemptId: string };
+  Achievements: undefined;
+  InfoDocument: { docKey: 'about' | 'help' | 'terms' | 'privacy' };
   Settings: undefined;
   BackendGuide: undefined;
 };
