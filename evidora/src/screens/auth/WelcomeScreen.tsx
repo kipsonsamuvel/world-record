@@ -52,7 +52,7 @@ export const WelcomeScreen: React.FC<Props> = ({ navigation }) => {
             </View>
             <Text style={styles.brandName}>EVIDORA</Text>
             <Text style={styles.tagline}>
-              Your Legal Awareness & Fraud Evidence Companion
+              Know Your Rights. Preserve Your Evidence.
             </Text>
             <Text style={styles.subTagline}>
               Identify scams early, preserve tamper-proof digital proof, master your legal rights, and report fraud with confidence.

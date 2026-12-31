@@ -1,11 +1,10 @@
-import React from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useState } from 'react';
 import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { BrandLogo } from '../components/BrandLogo';
 import { useAuth } from '../context/AuthContext';
 import { colors } from '../theme/theme';
 import { AuthStackParamList, RootStackParamList } from '../types/models';
+import { SplashScreen } from '../screens/auth/SplashScreen';
 import { WelcomeScreen } from '../screens/auth/WelcomeScreen';
 import { LoginScreen } from '../screens/auth/LoginScreen';
 import { RegisterScreen } from '../screens/auth/RegisterScreen';
@@ -43,21 +42,20 @@ const EvidoraNavTheme = {
 
 export const RootNavigator: React.FC = () => {
   const { user, loading } = useAuth();
+  const [splashDone, setSplashDone] = useState(false);
 
-  if (loading) {
-    return (
-      <View style={styles.splash}>
-        <BrandLogo size={76} light />
-        <Text style={styles.splashTitle}>EVIDORA</Text>
-        <ActivityIndicator color={colors.sky300} style={{ marginTop: 18 }} />
-      </View>
-    );
+  const handleSplashFinish = useCallback(() => {
+    setSplashDone(true);
+  }, []);
+
+  if (!splashDone || loading) {
+    return <SplashScreen onFinish={handleSplashFinish} />;
   }
 
   return (
     <NavigationContainer theme={EvidoraNavTheme}>
       {user ? (
-        <AppStack.Navigator screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
+        <AppStack.Navigator screenOptions={{ headerShown: false, animation: 'fade' }}>
           <AppStack.Screen name="MainTabs" component={MainTabs} />
           <AppStack.Screen name="Search" component={SearchScreen} />
           <AppStack.Screen name="Notifications" component={NotificationsScreen} />
@@ -75,7 +73,7 @@ export const RootNavigator: React.FC = () => {
           <AppStack.Screen name="BackendGuide" component={BackendGuideScreen} />
         </AppStack.Navigator>
       ) : (
-        <AuthStack.Navigator screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
+        <AuthStack.Navigator screenOptions={{ headerShown: false, animation: 'fade' }}>
           <AuthStack.Screen name="Welcome" component={WelcomeScreen} />
           <AuthStack.Screen name="Login" component={LoginScreen} />
           <AuthStack.Screen name="Register" component={RegisterScreen} />
@@ -85,19 +83,3 @@ export const RootNavigator: React.FC = () => {
     </NavigationContainer>
   );
 };
-
-const styles = StyleSheet.create({
-  splash: {
-    flex: 1,
-    backgroundColor: colors.navy,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  splashTitle: {
-    color: colors.white,
-    fontSize: 28,
-    fontWeight: '900',
-    letterSpacing: 4,
-    marginTop: 14,
-  },
-});
