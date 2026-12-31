@@ -21,6 +21,18 @@ try {
   // Ignore on unsupported runtimes
 }
 
+export async function getNotificationPermissionStatus(): Promise<
+  'granted' | 'denied' | 'undetermined' | 'unsupported'
+> {
+  if (Platform.OS === 'web') return 'unsupported';
+  try {
+    const res = await Notifications.getPermissionsAsync();
+    return res.status;
+  } catch {
+    return 'unsupported';
+  }
+}
+
 export async function configureNotificationChannel(): Promise<boolean> {
   if (Platform.OS === 'web') return false;
   try {
