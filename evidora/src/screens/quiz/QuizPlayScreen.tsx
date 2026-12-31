@@ -6,6 +6,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AppButton, AppCard, Badge, ScreenHeader } from '../../components/ui';
 import { QUIZ_SETS } from '../../constants/quizzes';
 import { useAppData } from '../../context/AppContext';
+import { triggerHaptic } from '../../utils';
 import { colors, radius, spacing } from '../../theme/theme';
 import { QuizAnswerRecord, RootStackParamList } from '../../types/models';
 
@@ -32,6 +33,8 @@ export const QuizPlayScreen: React.FC<Props> = ({ route, navigation }) => {
 
   const handleConfirm = () => {
     if (selected === null) return;
+    const isCorrect = selected === currentQ.correctIndex;
+    triggerHaptic(isCorrect ? 'success' : 'error');
     setRevealed(true);
     setAnswers((prev) => [
       ...prev,
@@ -39,7 +42,7 @@ export const QuizPlayScreen: React.FC<Props> = ({ route, navigation }) => {
         questionId: currentQ.id,
         selectedIndex: selected,
         correctIndex: currentQ.correctIndex,
-        isCorrect: selected === currentQ.correctIndex,
+        isCorrect,
       },
     ]);
   };

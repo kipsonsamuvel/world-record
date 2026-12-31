@@ -10,6 +10,7 @@ import { PRESERVATION_STEPS } from '../../constants/preservation';
 import { QUIZ_SETS } from '../../constants/quizzes';
 import { REPORTING_STEPS } from '../../constants/reportingGuide';
 import { useAppData } from '../../context/AppContext';
+import { useDebounce } from '../../hooks';
 import { colors, radius, spacing } from '../../theme/theme';
 import { RootStackParamList } from '../../types/models';
 
@@ -30,6 +31,7 @@ const FILTERS: FilterKey[] = ['All', 'Evidence', 'Education', 'Rights', 'Quizzes
 export const SearchScreen: React.FC<Props> = ({ navigation }) => {
   const { evidenceList } = useAppData();
   const [query, setQuery] = useState('');
+  const debouncedQuery = useDebounce(query, 180);
   const [filter, setFilter] = useState<FilterKey>('All');
 
   const allItems = useMemo<SearchResult[]>(() => {
@@ -98,7 +100,7 @@ export const SearchScreen: React.FC<Props> = ({ navigation }) => {
   }, [evidenceList, navigation]);
 
   const results = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = debouncedQuery.trim().toLowerCase();
     return allItems.filter((item) => {
       if (filter !== 'All' && item.type !== filter) return false;
       if (!q) return true;
@@ -108,7 +110,7 @@ export const SearchScreen: React.FC<Props> = ({ navigation }) => {
         item.type.toLowerCase().includes(q)
       );
     });
-  }, [allItems, filter, query]);
+  }, [allItems, filter, debouncedQuery]);
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>

@@ -15,6 +15,7 @@ import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { AppCard, Badge, Chip, EmptyState, ScreenHeader } from '../../components/ui';
 import { useAppData } from '../../context/AppContext';
+import { useDebounce } from '../../hooks';
 import { formatCurrency, formatDate, shortHash } from '../../lib/format';
 import { colors, radius, shadows, spacing } from '../../theme/theme';
 import { EvidenceStatus, MainTabParamList, RootStackParamList } from '../../types/models';
@@ -31,9 +32,10 @@ export const EvidenceListScreen: React.FC = () => {
   const { evidenceList, loadingData, refreshAll } = useAppData();
   const [statusFilter, setStatusFilter] = useState<'all' | EvidenceStatus>('all');
   const [query, setQuery] = useState('');
+  const debouncedQuery = useDebounce(query, 180);
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = debouncedQuery.trim().toLowerCase();
     return evidenceList.filter((ev) => {
       if (statusFilter !== 'all' && ev.status !== statusFilter) return false;
       if (!q) return true;
@@ -45,7 +47,7 @@ export const EvidenceListScreen: React.FC = () => {
         ev.suspectUpiOrAccount.toLowerCase().includes(q)
       );
     });
-  }, [evidenceList, statusFilter, query]);
+  }, [evidenceList, statusFilter, debouncedQuery]);
 
   const totalLoss = useMemo(
     () => filtered.reduce((sum, ev) => sum + (Number.isFinite(ev.amountLost) ? ev.amountLost : 0), 0),

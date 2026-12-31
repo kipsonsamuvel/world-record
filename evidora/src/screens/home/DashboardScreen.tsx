@@ -20,6 +20,7 @@ import { DAILY_FRAUD_TIPS, FRAUD_MODULES } from '../../constants/fraudModules';
 import { LEGAL_RIGHTS } from '../../constants/legalRights';
 import { useAppData } from '../../context/AppContext';
 import { useAuth } from '../../context/AuthContext';
+import { useAppRefresh, useEvidenceStats } from '../../hooks';
 import { formatCurrency, formatDate } from '../../lib/format';
 import { colors, gradients, radius, shadows, spacing } from '../../theme/theme';
 import { MainTabParamList, RootStackParamList } from '../../types/models';
@@ -43,8 +44,10 @@ export const DashboardScreen: React.FC = () => {
 
   const dailyTip = DAILY_FRAUD_TIPS[new Date().getDate() % DAILY_FRAUD_TIPS.length];
   const firstName = (user?.fullName || 'Guardian').split(' ')[0];
-  const preservedCount = evidenceList.filter((e) => e.status === 'preserved').length;
-  const reportedCount = evidenceList.filter((e) => e.status === 'reported').length;
+  const stats = useEvidenceStats(evidenceList);
+  const { refreshing, onRefresh } = useAppRefresh(refreshAll);
+  const preservedCount = stats.preserved;
+  const reportedCount = stats.reported;
 
   const quickActions: {
     label: string;
@@ -89,8 +92,8 @@ export const DashboardScreen: React.FC = () => {
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
-            refreshing={loadingData}
-            onRefresh={refreshAll}
+            refreshing={refreshing || loadingData}
+            onRefresh={onRefresh}
             tintColor={colors.royal600}
           />
         }
