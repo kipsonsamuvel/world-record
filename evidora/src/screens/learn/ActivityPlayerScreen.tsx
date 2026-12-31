@@ -82,7 +82,7 @@ export const ActivityPlayerScreen: React.FC<Props> = ({ route, navigation }) => 
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScreenHeader
         title={activity.type === 'red_flag' ? 'Red-Flag Inspector' : 'Emergency Triage'}
-        subtitle={activity.channel}
+        subtitle={`${activity.channel} • ~${activity.type === 'red_flag' ? 4 : 3} min • ${activity.difficulty}`}
         onBack={() => navigation.goBack()}
       />
 
