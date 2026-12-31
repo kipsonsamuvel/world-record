@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -18,45 +18,60 @@ export const QuizPlayScreen: React.FC<Props> = ({ route, navigation }) => {
   const startedAtRef = useRef(Date.now());
 
   const [index, setIndex] = useState(0);
-  const [selected, setSelected] = useState<number | null>(null);
-  const [revealed, setRevealed] = useState(false);
-  const [answers, setAnswers] = useState<QuizAnswerRecord[]>([]);
+  const [selectedMap, setSelectedMap] = useState<Record<string, number>>({});
+  const [timerOn, setTimerOn] = useState(true);
+  const [elapsed, setElapsed] = useState(0);
+  const [instantFeedback, setInstantFeedback] = useState(true);
+  const [revealedMap, setRevealedMap] = useState<Record<string, boolean>>({});
   const [submitting, setSubmitting] = useState(false);
 
+  useEffect(() => {
+    if (!timerOn) return;
+    const id = setInterval(() => {
+      setElapsed(Math.max(0, Math.floor((Date.now() - startedAtRef.current) / 1000)));
+    }, 1000);
+    return () => clearInterval(id);
+  }, [timerOn]);
+
   const currentQ = quiz.questions[index];
-  const progress = ((index + (revealed ? 1 : 0)) / quiz.questions.length) * 100;
+  const selected = selectedMap[currentQ.id] ?? null;
+  const revealed = instantFeedback && Boolean(revealedMap[currentQ.id]);
+  const answeredCount = Object.keys(selectedMap).length;
+  const progress = (answeredCount / quiz.questions.length) * 100;
+
+  const formatTimer = (secs: number) =>
+    `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`;
 
   const handleSelect = (optIdx: number) => {
     if (revealed) return;
-    setSelected(optIdx);
-  };
-
-  const handleConfirm = () => {
-    if (selected === null) return;
-    const isCorrect = selected === currentQ.correctIndex;
-    triggerHaptic(isCorrect ? 'success' : 'error');
-    setRevealed(true);
-    setAnswers((prev) => [
-      ...prev,
-      {
-        questionId: currentQ.id,
-        selectedIndex: selected,
-        correctIndex: currentQ.correctIndex,
-        isCorrect,
-      },
-    ]);
-  };
-
-  const handleNext = async () => {
-    if (index < quiz.questions.length - 1) {
-      setIndex((i) => i + 1);
-      setSelected(null);
-      setRevealed(false);
-      return;
+    setSelectedMap((prev) => ({ ...prev, [currentQ.id]: optIdx }));
+    if (instantFeedback) {
+      const ok = optIdx === currentQ.correctIndex;
+      triggerHaptic(ok ? 'success' : 'error');
+      setRevealedMap((prev) => ({ ...prev, [currentQ.id]: true }));
     }
+  };
 
+  const handleRestart = () => {
+    startedAtRef.current = Date.now();
+    setIndex(0);
+    setSelectedMap({});
+    setRevealedMap({});
+    setElapsed(0);
+  };
+
+  const handleSubmitQuiz = async () => {
     setSubmitting(true);
     try {
+      const answers: QuizAnswerRecord[] = quiz.questions.map((q) => {
+        const picked = selectedMap[q.id] ?? -1;
+        return {
+          questionId: q.id,
+          selectedIndex: picked,
+          correctIndex: q.correctIndex,
+          isCorrect: picked === q.correctIndex,
+        };
+      });
       const score = answers.filter((a) => a.isCorrect).length;
       const total = quiz.questions.length;
       const percentage = Math.round((score / total) * 100);
@@ -81,9 +96,50 @@ export const QuizPlayScreen: React.FC<Props> = ({ route, navigation }) => {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScreenHeader
         title={quiz.title}
-        subtitle={`Question ${index + 1} of ${quiz.questions.length}`}
+        subtitle={`Question ${index + 1} of ${quiz.questions.length} • ${answeredCount} answered`}
         onBack={() => navigation.goBack()}
+        right={
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Restart quiz"
+            onPress={handleRestart}
+            style={styles.headerIcon}
+          >
+            <Ionicons name="refresh" size={19} color={colors.white} />
+          </TouchableOpacity>
+        }
       />
+
+      {/* Timer & Feedback Mode Bar */}
+      <View style={styles.toolbar}>
+        <TouchableOpacity
+          onPress={() => setTimerOn((v) => !v)}
+          style={styles.toolChip}
+        >
+          <Ionicons
+            name={timerOn ? 'timer-outline' : 'timer'}
+            size={14}
+            color={timerOn ? colors.royal700 : colors.slate500}
+          />
+          <Text style={[styles.toolText, timerOn && { color: colors.royal700 }]}>
+            {timerOn ? formatTimer(elapsed) : 'Timer Off'}
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          onPress={() => setInstantFeedback((v) => !v)}
+          style={styles.toolChip}
+        >
+          <Ionicons
+            name={instantFeedback ? 'flash-outline' : 'document-text-outline'}
+            size={14}
+            color={colors.navy}
+          />
+          <Text style={styles.toolText}>
+            {instantFeedback ? 'Instant Feedback' : 'End-of-Quiz Feedback'}
+          </Text>
+        </TouchableOpacity>
+      </View>
 
       <View style={styles.track}>
         <View style={[styles.fill, { width: `${progress}%` }]} />
@@ -117,14 +173,16 @@ export const QuizPlayScreen: React.FC<Props> = ({ route, navigation }) => {
             }
           } else if (isPicked) {
             bg = colors.ice50;
-            border = colors.royal600;
-            badgeColor = colors.royal600;
+            border = colors.royal;
+            badgeColor = colors.royal;
             badgeText = colors.white;
           }
 
           return (
             <TouchableOpacity
               key={idx}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: isPicked }}
               activeOpacity={0.85}
               onPress={() => handleSelect(idx)}
               style={[styles.optionCard, { backgroundColor: bg, borderColor: border }]}
@@ -154,23 +212,52 @@ export const QuizPlayScreen: React.FC<Props> = ({ route, navigation }) => {
           </AppCard>
         ) : null}
 
-        <View style={{ marginTop: spacing.lg }}>
-          {revealed ? (
+        {/* Previous / Next / Submit Controls */}
+        <View style={styles.navRow}>
+          <AppButton
+            title="Previous"
+            variant="secondary"
+            icon="arrow-back"
+            disabled={index === 0}
+            onPress={() => setIndex((i) => Math.max(0, i - 1))}
+            style={{ flex: 0.9 }}
+          />
+          {index < quiz.questions.length - 1 ? (
             <AppButton
-              title={index < quiz.questions.length - 1 ? 'Next Question' : 'View Results'}
-              onPress={handleNext}
-              loading={submitting}
-              icon={index < quiz.questions.length - 1 ? 'arrow-forward' : 'trophy-outline'}
-              size="lg"
+              title="Next"
+              rightIcon="arrow-forward"
+              onPress={() => setIndex((i) => i + 1)}
+              style={{ flex: 1.1 }}
             />
           ) : (
             <AppButton
-              title="Submit Answer"
-              onPress={handleConfirm}
-              disabled={selected === null}
-              size="lg"
+              title="Submit Quiz"
+              icon="trophy-outline"
+              loading={submitting}
+              disabled={answeredCount === 0}
+              onPress={handleSubmitQuiz}
+              style={{ flex: 1.1 }}
             />
           )}
+        </View>
+
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: spacing.md }}>
+          <AppButton
+            title="Restart"
+            variant="ghost"
+            size="sm"
+            icon="refresh-outline"
+            onPress={handleRestart}
+          />
+          {answeredCount === quiz.questions.length && index < quiz.questions.length - 1 ? (
+            <AppButton
+              title="Submit Now"
+              variant="outline"
+              size="sm"
+              loading={submitting}
+              onPress={handleSubmitQuiz}
+            />
+          ) : null}
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -179,13 +266,40 @@ export const QuizPlayScreen: React.FC<Props> = ({ route, navigation }) => {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.canvas },
-  track: { height: 6, backgroundColor: colors.sky100 },
-  fill: { height: '100%', backgroundColor: colors.royal600 },
+  headerIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: 'rgba(255,255,255,0.16)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  toolbar: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.lg,
+    paddingVertical: 8,
+    backgroundColor: colors.white,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.slate100,
+  },
+  toolChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: colors.ice50,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: radius.pill,
+  },
+  toolText: { fontSize: 11.5, fontWeight: '700', color: colors.navy },
+  track: { height: 5, backgroundColor: colors.sky100 },
+  fill: { height: '100%', backgroundColor: colors.royal },
   qCard: { marginBottom: spacing.lg },
   qText: {
     fontSize: 17,
     fontWeight: '700',
-    color: colors.navy950,
+    color: colors.navy,
     lineHeight: 25,
     marginTop: 12,
   },
@@ -206,12 +320,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   optLetterText: { fontSize: 13, fontWeight: '800' },
-  optText: { flex: 1, fontSize: 14, fontWeight: '500', color: colors.navy950, lineHeight: 20 },
+  optText: { flex: 1, fontSize: 14, fontWeight: '500', color: colors.navy, lineHeight: 20 },
   expCard: {
     backgroundColor: colors.ice50,
     borderColor: colors.sky300,
     marginTop: spacing.sm,
   },
-  expTitle: { fontSize: 13.5, fontWeight: '800', color: colors.navy900, marginBottom: 4 },
+  expTitle: { fontSize: 13.5, fontWeight: '800', color: colors.navy, marginBottom: 4 },
   expBody: { fontSize: 13, color: colors.slate700, lineHeight: 19 },
+  navRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: spacing.lg,
+  },
 });
