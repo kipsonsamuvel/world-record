@@ -257,7 +257,11 @@ export const DashboardScreen: React.FC = () => {
           ) : null}
 
           {/* Quick Access Cards (2x2) */}
-          <SectionHeader title="Quick Access" />
+          <SectionHeader
+            title="Quick Access"
+            actionLabel="Badges"
+            onAction={() => navigation.navigate('Achievements')}
+          />
           <View style={styles.qaGrid}>
             {quickAccess.map((card) => (
               <TouchableOpacity
