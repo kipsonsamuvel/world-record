@@ -24,6 +24,8 @@ import { RecordEvidenceScreen } from '../screens/evidence/RecordEvidenceScreen';
 import { EvidenceDetailScreen } from '../screens/evidence/EvidenceDetailScreen';
 import { QuizPlayScreen } from '../screens/quiz/QuizPlayScreen';
 import { QuizResultScreen } from '../screens/quiz/QuizResultScreen';
+import { AchievementsScreen } from '../screens/quiz/AchievementsScreen';
+import { InfoDocumentScreen } from '../screens/profile/InfoDocumentScreen';
 import { SettingsScreen } from '../screens/profile/SettingsScreen';
 import { BackendGuideScreen } from '../screens/profile/BackendGuideScreen';
 
@@ -72,6 +74,8 @@ export const RootNavigator: React.FC = () => {
           <AppStack.Screen name="EvidenceDetail" component={EvidenceDetailScreen} />
           <AppStack.Screen name="QuizPlay" component={QuizPlayScreen} />
           <AppStack.Screen name="QuizResult" component={QuizResultScreen} />
+          <AppStack.Screen name="Achievements" component={AchievementsScreen} />
+          <AppStack.Screen name="InfoDocument" component={InfoDocumentScreen} />
           <AppStack.Screen name="Settings" component={SettingsScreen} />
           <AppStack.Screen name="BackendGuide" component={BackendGuideScreen} />
         </AppStack.Navigator>
