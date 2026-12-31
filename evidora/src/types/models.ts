@@ -112,15 +112,23 @@ export interface FraudModule {
   icon: string;
   difficulty: DifficultyLevel;
   readMinutes: number;
-  summary: string;
+  summary: string; // Meaning in simple English
+  commonMethods: string[];
   keyPoints: string[];
-  redFlags: string[];
+  redFlags: string[]; // Warning signs
   realExample: {
     title: string;
     scenario: string;
     outcome: string;
     lesson: string;
   };
+  moreExamples?: {
+    title: string;
+    scenario: string;
+    lesson: string;
+  }[];
+  preventionTips: string[];
+  recommendedActions: string[];
   legalTip: string;
 }
 

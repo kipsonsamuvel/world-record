@@ -116,7 +116,7 @@ export const LearnHubScreen: React.FC = () => {
           ))}
         </View>
 
-        <SectionHeader title="Fraud Education Modules" style={{ marginTop: spacing.lg }} />
+        <SectionHeader title={`Fraud Awareness Modules (${FRAUD_MODULES.length})`} style={{ marginTop: spacing.lg }} />
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}

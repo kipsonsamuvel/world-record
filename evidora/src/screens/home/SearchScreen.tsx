@@ -51,7 +51,7 @@ export const SearchScreen: React.FC<Props> = ({ navigation }) => {
         id: `m-${m.id}`,
         type: 'Education',
         title: m.title,
-        subtitle: `${m.category} • ${m.subtitle}`,
+        subtitle: `${m.category} • ${m.subtitle} • ${m.summary.slice(0, 60)}`,
         icon: 'book-outline',
         onPress: () => navigation.navigate('ModuleDetail', { moduleId: m.id }),
       });
